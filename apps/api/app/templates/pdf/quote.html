@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Quote</title>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <div class="tenant-name">{{ tenant.name }}</div>
+            {% if tenant.address %}<div>{{ tenant.address }}</div>{% endif %}
+            {% if tenant.email %}<div>{{ tenant.email }}</div>{% endif %}
+            {% if tenant.phone %}<div>{{ tenant.phone }}</div>{% endif %}
+        </div>
+        <div style="text-align: right;">
+            <div class="title">QUOTE</div>
+            <div>Date: {{ generated_at }}</div>
+            <div>Quote #: Q-{{ quote.id|string|truncate(8, True, '') }}</div>
+        </div>
+    </div>
+
+    <div style="margin-bottom: 2rem;">
+        <h3 style="color: #64748b; font-size: 10pt; text-transform: uppercase;">Prepared For:</h3>
+        <div style="font-weight: bold; font-size: 12pt;">{{ customer.name }}</div>
+        {% if customer.address %}<div>{{ customer.address }}</div>{% endif %}
+        {% if customer.email %}<div>{{ customer.email }}</div>{% endif %}
+        {% if customer.phone %}<div>{{ customer.phone }}</div>{% endif %}
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Description</th>
+                <th style="text-align: right;">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Base Services Cost</td>
+                <td style="text-align: right;">${{ "%.2f"|format(quote.base_cost) }}</td>
+            </tr>
+            {% if quote.hazard_premium > 0 %}
+            <tr>
+                <td>Hazard / Risk Premium (AI Assessed)</td>
+                <td style="text-align: right;">${{ "%.2f"|format(quote.hazard_premium) }}</td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+
+    <div class="total-section">
+        <div style="margin-bottom: 0.5rem; color: #64748b; font-size: 10pt; text-transform: uppercase;">Total Estimated Cost</div>
+        <div class="total-amount">${{ "%.2f"|format(quote.total_estimated) }}</div>
+    </div>
+
+    <div class="footer-note">
+        This quote is valid for 30 days. Thank you for choosing {{ tenant.name }} for your tree service needs.
+    </div>
+</body>
+</html>

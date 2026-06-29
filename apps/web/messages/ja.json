@@ -1,0 +1,100 @@
+{
+  "Navigation": {
+    "dashboard": "ダッシュボード",
+    "customers": "顧客",
+    "jobs": "仕事",
+    "quotes": "見積もり",
+    "billing": "請求",
+    "settings": "設定"
+  },
+  "Dashboard": {
+    "welcome": "お帰りなさい",
+    "total_revenue": "総収入",
+    "active_jobs": "進行中の仕事",
+    "pending_quotes": "保留中の見積もり",
+    "monitoring_summary": "運用状況、AIクエリ、SaaS課金指標を監視します。",
+    "active_jobs_caption": "現場で進行中の作業指示",
+    "pending_quotes_caption": "今後のリリースで利用可能です",
+    "no_active_plan": "有効なプランはありません",
+    "subscribe_via_billing": "請求から購読してください",
+    "plan_active": "プレミアムSaaSプランが有効です ({planId})",
+    "ai_vision_estimator": "AIビジョン見積もり",
+    "ai_vision_estimator_description": "現場写真をアップロードすると、樹冠分析、高さマッピング、障害物警告を数秒で自動実行します。",
+    "open_ai_portal": "AIポータルを開く",
+    "ai_simulator": "AIシミュレーター",
+    "loading_secure_portal": "セキュアポータルを読み込み中..."
+  },
+  "Auth": {
+    "login": "ログイン",
+    "register": "登録",
+    "forgot_password": "パスワードをお忘れですか？",
+    "sign_out": "サインアウト"
+  },
+  "Settings": {
+    "profile": "プロフィール",
+    "company": "会社",
+    "security": "セキュリティ",
+    "api_keys": "APIキー",
+    "webhooks": "Webhook"
+  },
+  "LandingPage": {
+    "nav": {
+      "features": "機能",
+      "pricing": "料金",
+      "solutions": "ソリューション",
+      "compare": "比較",
+      "login": "ログイン",
+      "console": "コンソールを開く"
+    },
+    "hero": {
+      "badge": "グローバルSaaSソリューション",
+      "titlePrefix": "樹木サービス会社向けのAIネイティブ現場OS",
+      "titleHighlight": "",
+      "description": "動的な配車、視覚的な樹木診断、送電線近接の安全監査、見積フローを単一のマルチテナント環境で自動化します。",
+      "cta": "無料トライアルを開始"
+    },
+    "pricing": {
+      "title": "成長のための明確な料金体系",
+      "subtitle": "隠れた導入費用はありません。Stripeの動的請求と連携します。",
+      "starter": {
+        "name": "スターターフリート",
+        "description": "小規模事業や単一クルーに最適です。",
+        "cta": "プランを選択",
+        "feature1": "✓ 最大3つのアクティブクルー",
+        "feature2": "✓ ドラッグ＆ドロップによる動的スケジューリング",
+        "feature3": "✓ 標準AIビジュアル見積もり実行"
+      },
+      "scale": {
+        "badge": "おすすめ",
+        "name": "スケールエンジン",
+        "description": "成長中のマルチテナント企業向けです。",
+        "cta": "Proを選ぶ",
+        "feature1": "✓ 無制限の配車クルー",
+        "feature2": "✓ Gemini Flash AIによるプレミアム診断",
+        "feature3": "✓ カスタムドメインと価格ルール",
+        "feature4": "✓ StripeカスタムWebhookトリガー"
+      }
+    },
+    "footer": {
+      "product": "製品",
+      "support": "サポート",
+      "legal": "法務",
+      "treeCareSolutions": "樹木管理ソリューション",
+      "compareAlternatives": "代替製品を比較",
+      "faq": "FAQ",
+      "contact": "お問い合わせ",
+      "terms": "利用規約",
+      "privacy": "プライバシーポリシー",
+      "cookies": "Cookieポリシー",
+      "description": "樹木管理業界のために特化して作られた先進的な現場オペレーティングシステムです。"
+    }
+  },
+  "SolutionsPage": {
+    "badge": "ソリューション一覧",
+    "title": "樹木管理ワークフロー向けArborAIソリューションページ",
+    "description": "樹木管理ソフト、見積、配車、AIリスク分析向けのローカライズ済みページを確認できます。",
+    "cardLabel": "ソリューション",
+    "cardDescription": "このワークフローと市場向けの詳細ページを開きます。",
+    "console": "コンソール"
+  }
+}

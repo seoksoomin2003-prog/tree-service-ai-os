@@ -1,0 +1,30 @@
+from pydantic_settings import BaseSettings
+from typing import Optional
+
+class Settings(BaseSettings):
+    PROJECT_NAME: str = "ArborAI Backend"
+    API_V1_STR: str = "/api/v1"
+    SECRET_KEY: str = "supersecretkeychangeinproduction"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 8
+    DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/arborai"
+    STRIPE_API_KEY: Optional[str] = None
+    STRIPE_WEBHOOK_SECRET: Optional[str] = None
+    STRIPE_PRICE_STARTER: Optional[str] = None
+    STRIPE_PRICE_GROWTH: Optional[str] = None
+    STRIPE_PRICE_SCALE: Optional[str] = None
+    SUPABASE_URL: Optional[str] = None
+    SUPABASE_KEY: Optional[str] = None
+    SENTRY_DSN: Optional[str] = None
+    ALLOWED_ORIGINS: list[str] = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:4000",
+        "http://127.0.0.1:4000",
+        "https://arborai.com"
+    ]
+
+    class Config:
+        case_sensitive = True
+        env_file = ".env"
+
+settings = Settings()

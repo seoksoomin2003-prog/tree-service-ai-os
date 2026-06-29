@@ -1,0 +1,100 @@
+{
+  "Navigation": {
+    "dashboard": "Tableau de bord",
+    "customers": "Clients",
+    "jobs": "Travaux",
+    "quotes": "Devis",
+    "billing": "Facturation",
+    "settings": "Paramètres"
+  },
+  "Dashboard": {
+    "welcome": "Bon retour",
+    "total_revenue": "Revenu total",
+    "active_jobs": "Travaux actifs",
+    "pending_quotes": "Devis en attente",
+    "monitoring_summary": "Surveillez les opérations, les requêtes IA et les métriques de facturation SaaS.",
+    "active_jobs_caption": "Ordres de mission actifs sur le terrain",
+    "pending_quotes_caption": "Disponible dans une prochaine version",
+    "no_active_plan": "Aucun abonnement actif",
+    "subscribe_via_billing": "Abonnez-vous via la facturation",
+    "plan_active": "Offre SaaS premium active ({planId})",
+    "ai_vision_estimator": "Estimateur visuel IA",
+    "ai_vision_estimator_description": "Téléversez des photos de site pour lancer en quelques secondes l'analyse automatisée de la canopée, la cartographie de hauteur et les alertes d'obstacles.",
+    "open_ai_portal": "Ouvrir le portail IA",
+    "ai_simulator": "Simulateur IA",
+    "loading_secure_portal": "Chargement du portail sécurisé..."
+  },
+  "Auth": {
+    "login": "Connexion",
+    "register": "S'inscrire",
+    "forgot_password": "Mot de passe oublié ?",
+    "sign_out": "Se déconnecter"
+  },
+  "Settings": {
+    "profile": "Profil",
+    "company": "Entreprise",
+    "security": "Sécurité",
+    "api_keys": "Clés API",
+    "webhooks": "Webhooks"
+  },
+  "LandingPage": {
+    "nav": {
+      "features": "Fonctionnalités",
+      "pricing": "Tarifs",
+      "solutions": "Solutions",
+      "compare": "Comparer",
+      "login": "Connexion",
+      "console": "Ouvrir la console"
+    },
+    "hero": {
+      "badge": "Solution SaaS mondiale",
+      "titlePrefix": "Le système d'exploitation terrain natif IA pour",
+      "titleHighlight": "les entreprises de services arboricoles",
+      "description": "Automatisez la répartition des équipes, les diagnostics visuels des arbres, les audits de sécurité près des lignes électriques et les flux d'estimation dans un seul espace multi-tenant.",
+      "cta": "Commencer l'essai gratuit"
+    },
+    "pricing": {
+      "title": "Tarification transparente pour passer à l'échelle",
+      "subtitle": "Aucun frais d'installation caché. Connecté à la facturation dynamique Stripe.",
+      "starter": {
+        "name": "Flotte de démarrage",
+        "description": "Idéal pour les petites opérations ou une seule équipe.",
+        "cta": "Choisir l'offre",
+        "feature1": "✓ Jusqu'à 3 équipes actives",
+        "feature2": "✓ Planification dynamique par glisser-déposer",
+        "feature3": "✓ Exécutions standard de l'estimateur visuel IA"
+      },
+      "scale": {
+        "badge": "Recommandé",
+        "name": "Moteur de croissance",
+        "description": "Pour les entreprises multi-tenant en croissance.",
+        "cta": "Passer en Pro",
+        "feature1": "✓ Équipes de dispatch illimitées",
+        "feature2": "✓ Audits premium de santé des arbres avec Gemini Flash AI",
+        "feature3": "✓ Domaines et règles tarifaires personnalisés",
+        "feature4": "✓ Déclencheurs webhook Stripe personnalisés"
+      }
+    },
+    "footer": {
+      "product": "Produit",
+      "support": "Support",
+      "legal": "Légal",
+      "treeCareSolutions": "Solutions arboricoles",
+      "compareAlternatives": "Comparer les alternatives",
+      "faq": "FAQ",
+      "contact": "Nous contacter",
+      "terms": "Conditions d'utilisation",
+      "privacy": "Politique de confidentialité",
+      "cookies": "Politique de cookies",
+      "description": "Le système d'exploitation terrain de référence conçu exclusivement pour l'industrie arboricole."
+    }
+  },
+  "SolutionsPage": {
+    "badge": "Bibliothèque de solutions",
+    "title": "Parcourez les pages solutions ArborAI pour chaque flux de travail arboricole",
+    "description": "Explorez des pages localisées pour les logiciels arboricoles, les devis, la répartition et l'analyse de risque par IA.",
+    "cardLabel": "Solution",
+    "cardDescription": "Ouvrez la page détaillée pour ce flux de travail et ce marché.",
+    "console": "Console"
+  }
+}

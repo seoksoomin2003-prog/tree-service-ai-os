@@ -1,0 +1,66 @@
+name: ArborAI CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          cd apps/api
+          pip install -r requirements.txt
+      - name: Run Backend Tests
+        run: |
+          cd apps/api
+          pytest
+
+  test-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-node: '18'
+      - name: Install dependencies
+        run: |
+          cd apps/web
+          npm install
+      - name: Run Build Test
+        run: |
+          cd apps/web
+          npm run build
+
+  deploy-production:
+    needs: [test-backend, test-frontend]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v1
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+      - name: Log in to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v1
+      - name: Build, tag, and push image to Amazon ECR
+        run: |
+          docker build -t arborai-api ./apps/api
+          docker build -t arborai-web ./apps/web
+          docker tag arborai-api:latest ${{ steps.login-ecr.outputs.registry }}/arborai-api:latest
+          docker tag arborai-web:latest ${{ steps.login-ecr.outputs.registry }}/arborai-web:latest
+          docker push ${{ steps.login-ecr.outputs.registry }}/arborai-api:latest
+          docker push ${{ steps.login-ecr.outputs.registry }}/arborai-web:latest

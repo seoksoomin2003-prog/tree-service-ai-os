@@ -1,0 +1,100 @@
+{
+  "Navigation": {
+    "dashboard": "仪表板",
+    "customers": "客户",
+    "jobs": "工作",
+    "quotes": "报价",
+    "billing": "账单",
+    "settings": "设置"
+  },
+  "Dashboard": {
+    "welcome": "欢迎回来",
+    "total_revenue": "总收入",
+    "active_jobs": "活跃工作",
+    "pending_quotes": "待处理报价",
+    "monitoring_summary": "监控运营、AI 请求和 SaaS 计费指标。",
+    "active_jobs_caption": "现场活跃工单",
+    "pending_quotes_caption": "将在后续版本中提供",
+    "no_active_plan": "暂无有效套餐",
+    "subscribe_via_billing": "通过账单页面订阅",
+    "plan_active": "高级 SaaS 套餐已激活 ({planId})",
+    "ai_vision_estimator": "AI 视觉估算器",
+    "ai_vision_estimator_description": "上传现场照片，即可在几秒内运行自动树冠分析、高度测绘和障碍预警。",
+    "open_ai_portal": "打开 AI 门户",
+    "ai_simulator": "AI 模拟器",
+    "loading_secure_portal": "正在加载安全门户..."
+  },
+  "Auth": {
+    "login": "登录",
+    "register": "注册",
+    "forgot_password": "忘记密码？",
+    "sign_out": "登出"
+  },
+  "Settings": {
+    "profile": "个人资料",
+    "company": "公司",
+    "security": "安全",
+    "api_keys": "API 密钥",
+    "webhooks": "Webhooks"
+  },
+  "LandingPage": {
+    "nav": {
+      "features": "功能",
+      "pricing": "定价",
+      "solutions": "解决方案",
+      "compare": "比较",
+      "login": "登录",
+      "console": "打开控制台"
+    },
+    "hero": {
+      "badge": "全球 SaaS 方案",
+      "titlePrefix": "面向树木服务公司的 AI 原生现场操作系统",
+      "titleHighlight": "",
+      "description": "在单一多租户工作区中自动化调度、树木健康视觉诊断、电力线邻近安全审计和报价流程。",
+      "cta": "开始免费试用"
+    },
+    "pricing": {
+      "title": "透明的扩展定价",
+      "subtitle": "无隐藏实施费用，并与 Stripe 动态计费连接。",
+      "starter": {
+        "name": "入门车队",
+        "description": "适合小型运营或单个班组。",
+        "cta": "选择方案",
+        "feature1": "✓ 最多 3 个活跃班组",
+        "feature2": "✓ 动态拖放调度",
+        "feature3": "✓ 标准 AI 视觉估算运行"
+      },
+      "scale": {
+        "badge": "推荐",
+        "name": "扩展引擎",
+        "description": "适合成长中的多租户公司。",
+        "cta": "升级 Pro",
+        "feature1": "✓ 无限调度班组",
+        "feature2": "✓ Gemini Flash AI 高级树木诊断",
+        "feature3": "✓ 自定义域名和定价规则",
+        "feature4": "✓ Stripe 自定义 Webhook 触发器"
+      }
+    },
+    "footer": {
+      "product": "产品",
+      "support": "支持",
+      "legal": "法律",
+      "treeCareSolutions": "树木养护解决方案",
+      "compareAlternatives": "比较替代方案",
+      "faq": "常见问题",
+      "contact": "联系我们",
+      "terms": "服务条款",
+      "privacy": "隐私政策",
+      "cookies": "Cookie 政策",
+      "description": "专为树木养护行业打造的领先现场操作系统。"
+    }
+  },
+  "SolutionsPage": {
+    "badge": "解决方案库",
+    "title": "浏览 ArborAI 面向树木养护各类工作流的解决方案页面",
+    "description": "探索面向树艺软件、报价、调度和 AI 风险分析的本地化页面。",
+    "cardLabel": "解决方案",
+    "cardDescription": "打开该工作流和市场的详细页面。",
+    "console": "控制台"
+  }
+}

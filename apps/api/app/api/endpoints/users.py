@@ -1,0 +1,268 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from app.db.session import get_db
+from app.middleware.tenant import get_tenant_id
+from app.core.auth import RoleChecker, get_current_user
+from app.models.domain import User, AuditLog, Tenant
+from app.core import security
+from uuid import UUID
+import datetime
+from pydantic import BaseModel, EmailStr
+import jwt
+from app.core.config import settings
+
+router = APIRouter()
+
+
+class InviteRequest(BaseModel):
+    email: EmailStr
+    role: str
+
+
+class AcceptInviteRequest(BaseModel):
+    token: str
+    password: str
+
+
+class StatusUpdateRequest(BaseModel):
+    is_active: bool
+
+
+class PasswordUpdateRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+
+require_admin = RoleChecker(["Owner", "Admin"])
+
+
+@router.get("/me")
+def get_current_user_profile(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    tenant = db.query(Tenant).filter(Tenant.id == current_user.tenant_id).first()
+    return {
+        "id": str(current_user.id),
+        "email": current_user.email,
+        "name": current_user.name,
+        "role": current_user.role,
+        "avatar_url": current_user.avatar_url,
+        "email_verified": current_user.email_verified,
+        "mfa_enabled": current_user.mfa_enabled,
+        "created_at": current_user.created_at,
+        "onboarding_complete": bool(tenant.onboarding_complete) if tenant else False,
+        "tenant": {
+            "id": str(current_user.tenant_id),
+            "name": tenant.name if tenant else None,
+            "country": tenant.country if tenant else None,
+            "default_language": tenant.default_language if tenant else None,
+            "default_currency": tenant.default_currency if tenant else None,
+            "timezone": tenant.timezone if tenant else None,
+        }
+    }
+
+
+@router.put("/me")
+def update_current_user_profile(
+    data: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if "name" in data:
+        current_user.name = data["name"]
+    if "email" in data:
+        current_user.email = data["email"]
+    if "avatar_url" in data:
+        current_user.avatar_url = data["avatar_url"]
+
+    db.commit()
+    return {"status": "success"}
+
+
+@router.get("/me/sessions")
+def get_current_user_sessions(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    from app.models.domain import UserSession
+
+    sessions = db.query(UserSession).filter(UserSession.user_id == current_user.id).all()
+    if not sessions:
+        return [{
+            "id": "current",
+            "ip_address": "192.168.1.1",
+            "user_agent": "Mozilla/5.0 (Macintosh)",
+            "last_active": "Just now",
+            "is_current": True
+        }]
+
+    return [
+        {
+            "id": str(session.id),
+            "ip_address": session.ip_address,
+            "user_agent": session.user_agent,
+            "last_active": str(session.expires_at),
+            "is_current": False
+        }
+        for session in sessions
+    ]
+
+
+@router.put("/me/password")
+def update_password(
+    req: PasswordUpdateRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if not security.verify_password(req.current_password, current_user.hashed_password):
+        raise HTTPException(status_code=400, detail="Incorrect current password")
+
+    current_user.hashed_password = security.get_password_hash(req.new_password)
+    db.commit()
+    return {"status": "success"}
+
+
+@router.delete("/me/sessions/{session_id}")
+def revoke_session(
+    session_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    from app.models.domain import UserSession
+
+    if session_id == "current":
+        return {"status": "success"}
+
+    session = db.query(UserSession).filter(UserSession.id == session_id, UserSession.user_id == current_user.id).first()
+    if session:
+        db.delete(session)
+        db.commit()
+    return {"status": "success"}
+
+
+@router.get("/")
+def get_users(
+    db: Session = Depends(get_db),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(require_admin)
+):
+    users = db.query(User).filter(User.tenant_id == tenant_id).all()
+    return [{"id": str(user.id), "email": user.email, "role": user.role, "is_active": user.is_active} for user in users]
+
+
+@router.post("/invite")
+def invite_user(
+    req: InviteRequest,
+    db: Session = Depends(get_db),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(require_admin)
+):
+    existing = db.query(User).filter(User.email == req.email).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already exists in system.")
+
+    new_user = User(
+        tenant_id=tenant_id,
+        email=req.email,
+        hashed_password="PENDING_INVITE",
+        role=req.role,
+        is_active=False
+    )
+    db.add(new_user)
+
+    audit = AuditLog(
+        tenant_id=tenant_id,
+        user_id=current_user.id,
+        action="invite_sent",
+        target_table="users",
+        details={"invited_email": req.email, "role": req.role}
+    )
+    db.add(audit)
+    db.commit()
+    db.refresh(new_user)
+
+    expire = datetime.datetime.utcnow() + datetime.timedelta(hours=48)
+    to_encode = {"sub": str(new_user.id), "exp": expire, "type": "invite"}
+    token = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=security.ALGORITHM)
+
+    return {"message": "Invite generated", "invite_token": token, "link": f"/auth/accept-invite?token={token}"}
+
+
+@router.post("/accept-invite")
+def accept_invite(
+    req: AcceptInviteRequest,
+    db: Session = Depends(get_db)
+):
+    try:
+        payload = jwt.decode(req.token, settings.SECRET_KEY, algorithms=[security.ALGORITHM])
+        user_id = payload.get("sub")
+        token_type = payload.get("type")
+        if token_type != "invite":
+            raise ValueError()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid or expired invitation token.")
+
+    user = db.query(User).filter(User.id == UUID(user_id)).first()
+    if not user or user.hashed_password != "PENDING_INVITE":
+        raise HTTPException(status_code=400, detail="User already active or not found.")
+
+    user.hashed_password = security.get_password_hash(req.password)
+    user.is_active = True
+
+    audit = AuditLog(
+        tenant_id=user.tenant_id,
+        user_id=user.id,
+        action="invite_accepted",
+        target_table="users",
+        details={"user_id": str(user.id)}
+    )
+    db.add(audit)
+    db.commit()
+
+    return {"message": "Account activated successfully."}
+
+
+@router.delete("/invite/{email}")
+def revoke_invite(
+    email: str,
+    db: Session = Depends(get_db),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(require_admin)
+):
+    user = db.query(User).filter(User.tenant_id == tenant_id, User.email == email).first()
+    if not user or user.hashed_password != "PENDING_INVITE":
+        raise HTTPException(status_code=400, detail="Pending invitation not found for this email.")
+
+    db.delete(user)
+
+    audit = AuditLog(
+        tenant_id=tenant_id,
+        user_id=current_user.id,
+        action="invite_revoked",
+        target_table="users",
+        details={"revoked_email": email}
+    )
+    db.add(audit)
+    db.commit()
+    return {"message": "Invitation revoked."}
+
+
+@router.put("/{user_id}/status")
+def update_user_status(
+    user_id: UUID,
+    req: StatusUpdateRequest,
+    db: Session = Depends(get_db),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(require_admin)
+):
+    if str(user_id) == str(current_user.id):
+        raise HTTPException(status_code=400, detail="Cannot deactivate yourself.")
+
+    user = db.query(User).filter(User.id == user_id, User.tenant_id == tenant_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+
+    user.is_active = req.is_active
+    db.commit()
+    return {"message": "Status updated successfully.", "is_active": user.is_active}

@@ -1,0 +1,100 @@
+{
+  "Navigation": {
+    "dashboard": "Panel",
+    "customers": "Clientes",
+    "jobs": "Trabajos",
+    "quotes": "Cotizaciones",
+    "billing": "Facturación",
+    "settings": "Ajustes"
+  },
+  "Dashboard": {
+    "welcome": "Bienvenido de nuevo",
+    "total_revenue": "Ingresos Totales",
+    "active_jobs": "Trabajos Activos",
+    "pending_quotes": "Cotizaciones Pendientes",
+    "monitoring_summary": "Supervisa operaciones, consultas de IA y métricas de facturación SaaS.",
+    "active_jobs_caption": "Órdenes de trabajo activas en campo",
+    "pending_quotes_caption": "Disponible en una próxima versión",
+    "no_active_plan": "Sin plan activo",
+    "subscribe_via_billing": "Suscríbete desde facturación",
+    "plan_active": "Plan SaaS premium activo ({planId})",
+    "ai_vision_estimator": "Estimador visual con IA",
+    "ai_vision_estimator_description": "Sube fotos del sitio para ejecutar análisis automatizado del dosel, mapeo de altura y alertas de obstáculos en segundos.",
+    "open_ai_portal": "Abrir portal de IA",
+    "ai_simulator": "Simulador de IA",
+    "loading_secure_portal": "Cargando portal seguro..."
+  },
+  "Auth": {
+    "login": "Iniciar sesión",
+    "register": "Registrarse",
+    "forgot_password": "¿Olvidaste tu contraseña?",
+    "sign_out": "Cerrar sesión"
+  },
+  "Settings": {
+    "profile": "Perfil",
+    "company": "Empresa",
+    "security": "Seguridad",
+    "api_keys": "Claves API",
+    "webhooks": "Webhooks"
+  },
+  "LandingPage": {
+    "nav": {
+      "features": "Funciones",
+      "pricing": "Precios",
+      "solutions": "Soluciones",
+      "compare": "Comparar",
+      "login": "Iniciar sesión",
+      "console": "Abrir consola"
+    },
+    "hero": {
+      "badge": "Solución SaaS global",
+      "titlePrefix": "El sistema operativo de campo nativo en IA para",
+      "titleHighlight": "empresas de servicio de árboles",
+      "description": "Automatiza despachos dinámicos de cuadrillas, diagnósticos visuales de salud del árbol, auditorías de seguridad por cercanía a líneas eléctricas y flujos de estimación en un solo espacio multiinquilino.",
+      "cta": "Comenzar prueba gratuita"
+    },
+    "pricing": {
+      "title": "Precios transparentes para escalar",
+      "subtitle": "Sin tarifas ocultas de implementación. Conectado con facturación dinámica de Stripe.",
+      "starter": {
+        "name": "Flota inicial",
+        "description": "Ideal para operaciones pequeñas o cuadrillas únicas.",
+        "cta": "Seleccionar plan",
+        "feature1": "✓ Hasta 3 cuadrillas activas",
+        "feature2": "✓ Programación dinámica con arrastrar y soltar",
+        "feature3": "✓ Ejecuciones estándar del estimador visual con IA"
+      },
+      "scale": {
+        "badge": "Recomendado",
+        "name": "Motor de escala",
+        "description": "Para empresas multiinquilino en crecimiento.",
+        "cta": "Elegir Pro",
+        "feature1": "✓ Cuadrillas de despacho ilimitadas",
+        "feature2": "✓ Auditorías premium de salud con Gemini Flash AI",
+        "feature3": "✓ Dominios personalizados y reglas de precio personalizadas",
+        "feature4": "✓ Disparadores personalizados de webhooks de Stripe"
+      }
+    },
+    "footer": {
+      "product": "Producto",
+      "support": "Soporte",
+      "legal": "Legal",
+      "treeCareSolutions": "Soluciones para arboricultura",
+      "compareAlternatives": "Comparar alternativas",
+      "faq": "Preguntas frecuentes",
+      "contact": "Contáctanos",
+      "terms": "Términos del servicio",
+      "privacy": "Política de privacidad",
+      "cookies": "Política de cookies",
+      "description": "El sistema operativo de campo líder creado exclusivamente para la industria del cuidado de árboles."
+    }
+  },
+  "SolutionsPage": {
+    "badge": "Biblioteca de soluciones",
+    "title": "Explora las páginas de soluciones de ArborAI para cada flujo de trabajo de arboricultura",
+    "description": "Revisa páginas localizadas para software de arboristas, operaciones, cotizaciones, despacho y análisis de riesgo con IA.",
+    "cardLabel": "Solución",
+    "cardDescription": "Abre la página detallada para este flujo de trabajo y mercado.",
+    "console": "Consola"
+  }
+}
