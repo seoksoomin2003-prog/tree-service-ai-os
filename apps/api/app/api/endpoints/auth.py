@@ -56,6 +56,7 @@ def generate_subdomain(business_name: str, db: Session) -> str:
 def register_tenant(
     req: RegisterRequest,
     request: Request,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
     if req.country not in COUNTRY_DEFAULTS:
@@ -88,22 +89,42 @@ def register_tenant(
     db.commit()
     db.refresh(new_tenant)
 
-    # Create Owner User
+    # Create Owner User (inactive until verified)
     hashed_password = security.get_password_hash(req.password)
     new_user = User(
         tenant_id=new_tenant.id,
         email=req.business_email,
         hashed_password=hashed_password,
         role="Owner",
-        is_active=True,
-        name=req.owner_name
+        is_active=False,
+        name=req.owner_name,
+        email_verified=False
     )
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
 
-    access_token = security.create_access_token(subject=new_user.id, tenant_id=str(new_tenant.id))
-    return {"access_token": access_token, "token_type": "bearer", "tenant_id": new_tenant.id}
+    # Create email verification token
+    token_str = str(uuid.uuid4())
+    auth_token = AuthToken(
+        user_id=new_user.id,
+        token=token_str,
+        token_type='email_verification',
+        expires_at=datetime.datetime.utcnow() + datetime.timedelta(days=7)
+    )
+    db.add(auth_token)
+    db.commit()
+
+    # Send verification email via Resend
+    background_tasks.add_task(email_service.send_verification, new_user.email, token_str)
+
+    # Send welcome email as well
+    background_tasks.add_task(email_service.send_welcome, new_user.email, new_user.name or new_user.email)
+
+    # Send workspace created email
+    background_tasks.add_task(email_service.send_workspace_created, new_user.email, new_tenant.name)
+
+    return {"access_token": "", "token_type": "bearer", "tenant_id": new_tenant.id}
 
 @router.post("/login", response_model=Token)
 @limiter.limit("10/minute")
@@ -118,6 +139,12 @@ def login_for_access_token(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your account is not active. Please check your email to verify your address.",
         )
     
     access_token = security.create_access_token(subject=user.id, tenant_id=str(user.tenant_id))
@@ -191,7 +218,7 @@ def reset_password(
     
     return {"message": "Password reset successfully"}
 
-@router.get("/verify-email")
+@router.get("/verify-email", response_model=Token)
 @limiter.limit("3/minute")
 def verify_email(
     token: str,
@@ -213,10 +240,12 @@ def verify_email(
         raise HTTPException(status_code=400, detail="User not found")
         
     user.email_verified = True
+    user.is_active = True
     auth_token.used = True
     db.commit()
     
-    return {"message": "Email verified successfully"}
+    access_token = security.create_access_token(subject=user.id, tenant_id=str(user.tenant_id))
+    return {"access_token": access_token, "token_type": "bearer", "tenant_id": user.tenant_id}
 
 @router.post("/mfa/setup", response_model=MFASetupResponse)
 def setup_mfa(

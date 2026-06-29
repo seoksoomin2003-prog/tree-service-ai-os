@@ -7,10 +7,12 @@ import { useRouter } from '@/i18n/routing';
 import { useMutation } from '@tanstack/react-query';
 import axios from 'axios';
 import { UserPlus, ArrowRight } from 'lucide-react';
+import { useAuth } from '@/components/providers/Providers';
 
 function AcceptInviteForm() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { refreshSession } = useAuth();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [success, setSuccess] = useState(false);
@@ -26,16 +28,20 @@ function AcceptInviteForm() {
 
   const acceptMutation = useMutation({
     mutationFn: async () => {
-      // Endpoint is usually /users/accept-invite per our prior code
       const res = await axios.post(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1'}/users/accept-invite`, {
         token,
         password
       });
       return res.data;
     },
-    onSuccess: () => {
+    onSuccess: async (data) => {
       setSuccess(true);
       setError('');
+      if (data.access_token && data.tenant_id) {
+        localStorage.setItem('jwt_token', data.access_token);
+        localStorage.setItem('tenant_id', data.tenant_id);
+        await refreshSession('/dashboard');
+      }
     },
     onError: (err: any) => {
       setError(err.response?.data?.detail || 'Failed to accept invitation.');

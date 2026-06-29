@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from 'react';
-import { Building2, CheckCircle2, ChevronDown, Globe2, LockKeyhole, Mail, User2 } from 'lucide-react';
+import { Building2, CheckCircle2, ChevronDown, Globe2, LockKeyhole, Mail, User2, ArrowRight } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import axios from 'axios';
 
@@ -18,6 +18,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [error, setError] = useState('');
+  const [registered, setRegistered] = useState(false);
 
   const registerMutation = useMutation({
     mutationFn: async () => {
@@ -31,7 +32,7 @@ export default function RegisterPage() {
       return res.data;
     },
     onSuccess: async () => {
-      await login(businessEmail, password, '/onboarding');
+      setRegistered(true);
     },
     onError: (err: any) => {
       setError(err.response?.data?.detail || 'Unable to create workspace');
@@ -47,6 +48,30 @@ export default function RegisterPage() {
     }
     registerMutation.mutate();
   };
+
+  if (registered) {
+    return (
+      <div className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(16,185,129,0.16),_transparent_35%),#0b1120] text-white flex items-center justify-center px-6">
+        <section className="rounded-[32px] border border-white/10 bg-slate-950/85 p-8 shadow-2xl shadow-black/40 backdrop-blur sm:p-10 max-w-md w-full text-center space-y-6">
+          <div className="mx-auto w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+            <Mail className="w-8 h-8" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-3xl font-black">Verify Your Email</h2>
+            <p className="text-sm text-slate-400 leading-6 font-medium">
+              A verification link has been sent to <strong className="text-white">{businessEmail}</strong>. Please check your inbox and click the link to activate your workspace.
+            </p>
+          </div>
+          <Link
+            href="/auth/login"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-4 text-sm font-extrabold text-slate-950 transition-all hover:bg-emerald-400"
+          >
+            Return to Sign In <ArrowRight className="h-4 w-4" />
+          </Link>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(16,185,129,0.16),_transparent_35%),#0b1120] text-white">

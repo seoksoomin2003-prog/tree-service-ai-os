@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.middleware.tenant import get_tenant_id
@@ -10,6 +10,7 @@ import datetime
 from pydantic import BaseModel, EmailStr
 import jwt
 from app.core.config import settings
+from app.services.email import email_service
 
 router = APIRouter()
 
@@ -154,6 +155,7 @@ def get_users(
 @router.post("/invite")
 def invite_user(
     req: InviteRequest,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     tenant_id: UUID = Depends(get_tenant_id),
     current_user: User = Depends(require_admin)
@@ -182,9 +184,21 @@ def invite_user(
     db.commit()
     db.refresh(new_user)
 
+    tenant = db.query(Tenant).filter(Tenant.id == tenant_id).first()
+    workspace_name = tenant.name if tenant else "ArborAI Workspace"
+
     expire = datetime.datetime.utcnow() + datetime.timedelta(hours=48)
     to_encode = {"sub": str(new_user.id), "exp": expire, "type": "invite"}
     token = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=security.ALGORITHM)
+
+    # Dispatch Resend invitation email
+    background_tasks.add_task(
+        email_service.send_invitation, 
+        new_user.email, 
+        token, 
+        current_user.name or current_user.email, 
+        workspace_name
+    )
 
     return {"message": "Invite generated", "invite_token": token, "link": f"/auth/accept-invite?token={token}"}
 
@@ -220,7 +234,16 @@ def accept_invite(
     db.add(audit)
     db.commit()
 
-    return {"message": "Account activated successfully."}
+    # Send welcome email using Resend
+    email_service.send_welcome(user.email, user.name or user.email)
+
+    access_token = security.create_access_token(subject=user.id, tenant_id=str(user.tenant_id))
+    return {
+        "access_token": access_token, 
+        "token_type": "bearer", 
+        "tenant_id": user.tenant_id,
+        "message": "Account activated successfully."
+    }
 
 
 @router.delete("/invite/{email}")

@@ -7,10 +7,12 @@ import { useSearchParams } from 'next/navigation';
 import axios from 'axios';
 
 import { Link } from '@/i18n/routing';
+import { useAuth } from '@/components/providers/Providers';
 
 function VerifyEmailForm() {
   const searchParams = useSearchParams();
   const token = searchParams?.get('token');
+  const { refreshSession } = useAuth();
 
   const { isLoading, isError, error } = useQuery({
     queryKey: ['verifyEmail', token],
@@ -19,6 +21,11 @@ function VerifyEmailForm() {
       const res = await axios.get(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1'}/verify-email`, {
         params: { token },
       });
+      if (res.data.access_token && res.data.tenant_id) {
+        localStorage.setItem('jwt_token', res.data.access_token);
+        localStorage.setItem('tenant_id', res.data.tenant_id);
+        await refreshSession('/onboarding');
+      }
       return res.data;
     },
     enabled: !!token,

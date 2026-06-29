@@ -1,4 +1,5 @@
 from pydantic_settings import BaseSettings
+from pydantic import field_validator
 from typing import Optional
 
 class Settings(BaseSettings):
@@ -23,8 +24,19 @@ class Settings(BaseSettings):
         "https://arborai.com"
     ]
 
+    RESEND_API_KEY: Optional[str] = None
+    RESEND_FROM_EMAIL: str = "no-reply@arborai.com"
+    RESEND_FROM_NAME: str = "ArborAI"
+
+    @field_validator("RESEND_API_KEY")
+    def validate_resend_api_key(cls, v):
+        if not v or not v.strip():
+            raise ValueError("RESEND_API_KEY is missing. Application must fail fast.")
+        return v
+
     class Config:
         case_sensitive = True
         env_file = ".env"
 
 settings = Settings()
+
