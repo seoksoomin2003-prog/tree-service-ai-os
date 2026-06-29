@@ -1,0 +1,15 @@
+node_modules/
+.next/
+dist/
+build/
+.env
+*.log
+test-results/
+playwright-report/
+.DS_Store
+pgdata/
+__pycache__/
+*.pyc
+.pytest_cache/
+.pnpm-store/
+venv/
