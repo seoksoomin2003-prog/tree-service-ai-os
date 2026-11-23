@@ -4,12 +4,14 @@ import React, { useMemo, useState } from 'react';
 import { Building2, CheckCircle2, ChevronDown, Globe2, LockKeyhole, Mail, User2, ArrowRight } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import axios from 'axios';
+import { useTranslations } from 'next-intl';
 
 import { Link } from '@/i18n/routing';
 import { useAuth } from '@/components/providers/Providers';
 import { supportedCountries } from '@/lib/workspaceDefaults';
 
 export default function RegisterPage() {
+  const t = useTranslations('AuthPages.register');
   const { login } = useAuth();
   const [businessName, setBusinessName] = useState('');
   const [ownerName, setOwnerName] = useState('');
@@ -35,7 +37,7 @@ export default function RegisterPage() {
       setRegistered(true);
     },
     onError: (err: any) => {
-      setError(err.response?.data?.detail || 'Unable to create workspace');
+      setError(err.response?.data?.detail || err.message || t('unable_to_create_workspace'));
     },
   });
 
@@ -43,7 +45,7 @@ export default function RegisterPage() {
     e.preventDefault();
     setError('');
     if (!agreedToTerms) {
-      setError('You must accept the Terms of Service and Privacy Policy to continue.');
+      setError(t('accept_terms_error'));
       return;
     }
     registerMutation.mutate();
@@ -57,16 +59,19 @@ export default function RegisterPage() {
             <Mail className="w-8 h-8" />
           </div>
           <div className="space-y-2">
-            <h2 className="text-3xl font-black">Verify Your Email</h2>
+            <h2 className="text-3xl font-black">{t('verify_email')}</h2>
             <p className="text-sm text-slate-400 leading-6 font-medium">
-              A verification link has been sent to <strong className="text-white">{businessEmail}</strong>. Please check your inbox and click the link to activate your workspace.
+              {t.rich('verify_email_sent', {
+                email: businessEmail,
+                bold: (chunks) => <strong className="text-white">{chunks}</strong>
+              })}
             </p>
           </div>
           <Link
             href="/auth/login"
             className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-4 text-sm font-extrabold text-slate-950 transition-all hover:bg-emerald-400"
           >
-            Return to Sign In <ArrowRight className="h-4 w-4" />
+            {t('return_to_signin')} <ArrowRight className="h-4 w-4" />
           </Link>
         </section>
       </div>
@@ -80,21 +85,21 @@ export default function RegisterPage() {
           <section className="hidden rounded-[32px] border border-white/10 bg-white/[0.03] p-10 shadow-2xl shadow-emerald-950/20 backdrop-blur lg:block">
             <div className="space-y-8">
               <div className="inline-flex items-center rounded-full border border-emerald-400/20 bg-emerald-400/10 px-4 py-2 text-sm font-semibold text-emerald-300">
-                Create your ArborAI workspace
+                {t('create_workspace')}
               </div>
               <div className="space-y-4">
                 <h1 className="text-5xl font-black leading-tight">
-                  Start with a polished SaaS onboarding flow built for tree service teams.
+                  {t('marketing_title')}
                 </h1>
                 <p className="text-lg leading-8 text-slate-300">
-                  We’ll create your workspace, apply regional defaults, and take you straight into setup before dashboard access.
+                  {t('marketing_description')}
                 </p>
               </div>
               <div className="space-y-4">
                 {[
-                  'Workspace defaults from country selection',
-                  'Mandatory setup before dashboard access',
-                  'Owner profile and company settings stay synced',
+                  t('feature_defaults'),
+                  t('feature_mandatory'),
+                  t('feature_sync'),
                 ].map((item) => (
                   <div key={item} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-black/20 p-4 text-sm text-slate-200">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
@@ -109,12 +114,12 @@ export default function RegisterPage() {
             <div className="mx-auto max-w-xl space-y-8">
               <div className="space-y-3">
                 <div className="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-slate-300">
-                  Start Free Trial
+                  {t('sign_up_uppercase')}
                 </div>
                 <div>
-                  <h2 className="text-3xl font-black">Create your account</h2>
+                  <h2 className="text-3xl font-black">{t('create_account')}</h2>
                   <p className="mt-2 text-sm leading-6 text-slate-400">
-                    Set up the owner account and continue into onboarding.
+                    {t('subtitle')}
                   </p>
                 </div>
               </div>
@@ -127,42 +132,42 @@ export default function RegisterPage() {
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <Field label="Business Name" icon={<Building2 className="h-4 w-4 text-slate-500" />}>
+                  <Field label={t('business_name')} icon={<Building2 className="h-4 w-4 text-slate-500" />}>
                     <input
                       type="text"
                       required
                       value={businessName}
                       onChange={(e) => setBusinessName(e.target.value)}
                       className="w-full bg-transparent px-3 py-4 text-sm outline-none placeholder:text-slate-500"
-                      placeholder="Timberline Tree Service (business name)"
+                      placeholder="Timberline Tree Service"
                     />
                   </Field>
 
-                  <Field label="Owner Name" icon={<User2 className="h-4 w-4 text-slate-500" />}>
+                  <Field label={t('owner_name')} icon={<User2 className="h-4 w-4 text-slate-500" />}>
                     <input
                       type="text"
                       required
                       value={ownerName}
                       onChange={(e) => setOwnerName(e.target.value)}
                       className="w-full bg-transparent px-3 py-4 text-sm outline-none placeholder:text-slate-500"
-                      placeholder="Jordan Lee (owner name)"
+                      placeholder="Jordan Lee"
                     />
                   </Field>
                 </div>
 
-                <Field label="Business Email" icon={<Mail className="h-4 w-4 text-slate-500" />}>
+                <Field label={t('business_email')} icon={<Mail className="h-4 w-4 text-slate-500" />}>
                   <input
                     type="email"
                     required
                     value={businessEmail}
                     onChange={(e) => setBusinessEmail(e.target.value)}
                     className="w-full bg-transparent px-3 py-4 text-sm outline-none placeholder:text-slate-500"
-                    placeholder="owner@timberline.com (business email)"
+                    placeholder="owner@timberline.com"
                   />
                 </Field>
 
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <Field label="Country" icon={<Globe2 className="h-4 w-4 text-slate-500" />}>
+                  <Field label={t('country')} icon={<Globe2 className="h-4 w-4 text-slate-500" />}>
                     <div className="relative w-full">
                       <select
                         value={country}
@@ -179,7 +184,7 @@ export default function RegisterPage() {
                     </div>
                   </Field>
 
-                  <Field label="Password" icon={<LockKeyhole className="h-4 w-4 text-slate-500" />}>
+                  <Field label={t('password')} icon={<LockKeyhole className="h-4 w-4 text-slate-500" />}>
                     <input
                       type="password"
                       required
@@ -187,7 +192,7 @@ export default function RegisterPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className="w-full bg-transparent px-3 py-4 text-sm outline-none placeholder:text-slate-500"
-                      placeholder="At least 8 characters"
+                      placeholder={t('password')}
                     />
                   </Field>
                 </div>
@@ -200,13 +205,13 @@ export default function RegisterPage() {
                     className="mt-1 h-4 w-4 rounded border-white/20 bg-slate-900 text-emerald-500 focus:ring-emerald-500"
                   />
                   <span>
-                    I agree to the{' '}
+                    {t('i_agree')}{' '}
                     <Link href="/terms" className="font-semibold text-emerald-300 hover:text-emerald-200">
-                      Terms of Service
+                      {t('terms')}
                     </Link>{' '}
-                    and{' '}
+                    {t('and')}{' '}
                     <Link href="/privacy" className="font-semibold text-emerald-300 hover:text-emerald-200">
-                      Privacy Policy
+                      {t('privacy')}
                     </Link>
                     .
                   </span>
@@ -217,14 +222,14 @@ export default function RegisterPage() {
                   disabled={registerMutation.isPending}
                   className="inline-flex w-full items-center justify-center rounded-2xl bg-emerald-500 px-4 py-4 text-sm font-extrabold text-slate-950 transition-all hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {registerMutation.isPending ? 'Creating Workspace…' : 'Start My 14-Day Trial'}
+                  {registerMutation.isPending ? t('creating') : t('get_started')}
                 </button>
               </form>
 
               <p className="text-center text-sm text-slate-400">
-                Already have an account?{' '}
+                {t('already_account')}{' '}
                 <Link href="/auth/login" className="font-semibold text-emerald-300 hover:text-emerald-200">
-                  Sign In
+                  {t('sign_in')}
                 </Link>
               </p>
             </div>

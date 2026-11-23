@@ -6,7 +6,7 @@ import { LayoutDashboard, CalendarRange, BrainCircuit, Users, CreditCard, LogOut
 import { useAuth } from '@/components/providers/Providers';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useEffect } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 
 export default function DashboardLayout({
   children,
@@ -52,6 +52,9 @@ export default function DashboardLayout({
     }
   }, [isLoading, user, pathname, router]);
 
+  const locale = useLocale();
+  const borderClass = locale === 'ar-SA' ? 'border-l' : 'border-r';
+
   if (isLoading || !user) {
     return <div className="min-h-screen flex items-center justify-center bg-background text-emerald-400 font-bold">{dashboardT('loading_secure_portal')}</div>;
   }
@@ -59,7 +62,7 @@ export default function DashboardLayout({
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       {/* Sidebar navigation */}
-      <aside className="w-64 border-r border-border bg-card flex flex-col justify-between py-6">
+      <aside className={`w-64 ${borderClass} border-border bg-card flex flex-col justify-between py-6`}>
         <div>
           <div className="px-6 mb-8 flex items-center gap-2">
             <span className="text-2xl font-black bg-gradient-to-r from-emerald-400 to-emerald-600 bg-clip-text text-transparent">

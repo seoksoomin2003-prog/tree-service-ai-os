@@ -47,6 +47,6 @@ test.describe('ArborAI End-to-End Operational Pipeline', () => {
     
     // Validate Stripe Pricing matrix layouts load correctly
     await expect(page.locator('text=Scale Engine')).toBeVisible();
-    await expect(page.locator('text=$349')).toBeVisible();
+    await expect(page.locator('text=$349.00')).toBeVisible();
   });
 });

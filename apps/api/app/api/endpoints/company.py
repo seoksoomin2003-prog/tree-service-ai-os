@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.db.session import get_db
-from app.core.auth import get_current_user
+from app.core.auth import get_current_user, RoleChecker
 from app.models.domain import User, Tenant
 from pydantic import BaseModel
 from typing import Optional
@@ -11,6 +11,8 @@ from app.core.regional import COUNTRY_DEFAULTS
 
 router = APIRouter()
 storage_service = StorageService()
+
+require_admin = RoleChecker(["Owner", "Admin"])
 
 class CompanyUpdate(BaseModel):
     name: Optional[str] = None
@@ -28,6 +30,9 @@ class CompanyUpdate(BaseModel):
     timezone: Optional[str] = None
     date_format: Optional[str] = None
     number_format: Optional[str] = None
+    locale: Optional[str] = None
+    measurement_system: Optional[str] = None
+    time_format: Optional[str] = None
 
 @router.get("/")
 def _resolve_logo_url(logo_value: Optional[str]) -> Optional[str]:
@@ -67,6 +72,9 @@ def get_company(
         "timezone": tenant.timezone,
         "date_format": tenant.date_format,
         "number_format": tenant.number_format,
+        "locale": tenant.locale,
+        "measurement_system": tenant.measurement_system,
+        "time_format": tenant.time_format,
         "onboarding_complete": bool(tenant.onboarding_complete),
     }
 
@@ -74,7 +82,7 @@ def get_company(
 def update_company(
     data: CompanyUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
     tenant = db.query(Tenant).filter(Tenant.id == current_user.tenant_id).first()
     if not tenant:

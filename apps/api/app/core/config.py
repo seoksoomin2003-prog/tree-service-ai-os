@@ -5,6 +5,7 @@ from typing import Optional
 class Settings(BaseSettings):
     PROJECT_NAME: str = "ArborAI Backend"
     API_V1_STR: str = "/api/v1"
+    ENVIRONMENT: str = "production"
     SECRET_KEY: str = "supersecretkeychangeinproduction"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 8
     DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/arborai"
@@ -25,8 +26,14 @@ class Settings(BaseSettings):
     ]
 
     RESEND_API_KEY: Optional[str] = None
-    RESEND_FROM_EMAIL: str = "no-reply@arborai.com"
+    RESEND_FROM_EMAIL: str = "onboarding@resend.dev"
     RESEND_FROM_NAME: str = "ArborAI"
+    RESEND_TEST_RECIPIENT: Optional[str] = None
+
+    GEMINI_API_KEY: Optional[str] = None
+
+    COOKIE_SECURE: bool = False
+    COOKIE_SAMESITE: str = "lax"
 
     @field_validator("RESEND_API_KEY")
     def validate_resend_api_key(cls, v):

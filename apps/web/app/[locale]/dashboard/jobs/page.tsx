@@ -3,11 +3,13 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
+import { useTranslations } from 'next-intl';
 
 import CalendarView from '@/components/scheduling/CalendarView';
 
 export default function JobsPage() {
   const queryClient = useQueryClient();
+  const t = useTranslations('Jobs');
   const [title, setTitle] = useState('');
   const [client, setClient] = useState('');
   const [location, setLocation] = useState('');
@@ -39,19 +41,19 @@ export default function JobsPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-black tracking-tight">Active Dispatches</h1>
-          <p className="text-gray-400">Manage, allocate, and schedule crews across different coordinates.</p>
+          <h1 className="text-3xl font-black tracking-tight">{t('active_dispatches')}</h1>
+          <p className="text-gray-400">{t('subtitle')}</p>
         </div>
         <div className="flex gap-2 p-1 bg-card rounded-lg border border-border">
           <button 
             onClick={() => setView('list')} 
-            className={`px-4 py-2 rounded-md text-sm font-bold ${view === 'list' ? 'bg-emerald-500/20 text-emerald-400' : 'text-gray-400 hover:text-white'}`}
+            className={`px-4 py-2 rounded-md text-sm font-bold cursor-pointer ${view === 'list' ? 'bg-emerald-500/20 text-emerald-400' : 'text-gray-400 hover:text-white'}`}
           >
             List
           </button>
           <button 
             onClick={() => setView('calendar')} 
-            className={`px-4 py-2 rounded-md text-sm font-bold ${view === 'calendar' ? 'bg-emerald-500/20 text-emerald-400' : 'text-gray-400 hover:text-white'}`}
+            className={`px-4 py-2 rounded-md text-sm font-bold cursor-pointer ${view === 'calendar' ? 'bg-emerald-500/20 text-emerald-400' : 'text-gray-400 hover:text-white'}`}
           >
             Calendar
           </button>
@@ -69,7 +71,7 @@ export default function JobsPage() {
             ) : isError ? (
                <div className="p-6 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400">Failed to load jobs.</div>
             ) : jobs?.length === 0 ? (
-               <div className="p-6 rounded-2xl bg-card border border-border text-gray-500 text-center">No active jobs found. Create one.</div>
+               <div className="p-6 rounded-2xl bg-card border border-border text-gray-500 text-center">{t('no_jobs')}</div>
             ) : (
               jobs?.map((job: any) => (
                 <div key={job.id} className="p-6 rounded-2xl bg-card border border-border flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition-all hover:border-emerald-500/40">
@@ -83,7 +85,7 @@ export default function JobsPage() {
                     job.status === 'in_progress' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' :
                     'bg-blue-500/10 text-blue-400 border border-blue-500/20'
                   }`}>
-                    {job.status || 'scheduled'}
+                    {job.status === 'completed' ? t('complete') : job.status === 'in_progress' ? t('in_progress') : t('pending')}
                   </span>
                 </div>
               ))
@@ -92,10 +94,10 @@ export default function JobsPage() {
 
           {/* Dispatch Form */}
           <div className="p-6 rounded-2xl bg-card border border-border h-fit">
-            <h3 className="font-bold text-lg mb-4">Create Dispatch</h3>
+            <h3 className="font-bold text-lg mb-4">{t('create_dispatch')}</h3>
             <form onSubmit={handleCreate} className="space-y-4">
               <div>
-                <label className="block text-xs uppercase tracking-wider text-gray-400 font-bold mb-2">Job Title</label>
+                <label className="block text-xs uppercase tracking-wider text-gray-400 font-bold mb-2">{t('job_title')}</label>
                 <input 
                   type="text" 
                   placeholder="Pine Removal, Trimming..."
@@ -127,9 +129,9 @@ export default function JobsPage() {
               <button 
                 type="submit" 
                 disabled={createJob.isPending}
-                className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-black font-extrabold rounded-xl transition-all text-sm shadow-lg shadow-emerald-500/20 disabled:opacity-50"
+                className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-black font-extrabold rounded-xl transition-all text-sm shadow-lg shadow-emerald-500/20 disabled:opacity-50 cursor-pointer"
               >
-                {createJob.isPending ? 'Scheduling...' : 'Schedule Crew'}
+                {createJob.isPending ? 'Scheduling...' : t('schedule_crew')}
               </button>
             </form>
           </div>

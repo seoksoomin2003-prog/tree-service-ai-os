@@ -26,6 +26,7 @@ def seed_database():
             created_at=datetime.datetime.utcnow() - datetime.timedelta(days=730)
         )
         db.add(tenant)
+        db.commit()
 
         # 2. Create Users
         admin_user = User(
@@ -48,6 +49,7 @@ def seed_database():
         )
         db.add(admin_user)
         db.add(tech_user)
+        db.commit()
 
         # 3. Create Clients
         client_1 = Client(

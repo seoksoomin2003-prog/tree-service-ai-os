@@ -1,0 +1,52 @@
+# ZAP Automation Framework Configuration for ArborAI
+env:
+  contexts:
+    - name: ArborAI Context
+      urls:
+        - http://localhost:8000
+      includePaths:
+        - http://localhost:8000/api/v1.*
+      excludePaths: []
+      authentication:
+        method: "cookie"
+        parameters:
+          loginUrl: "http://localhost:8000/api/v1/login"
+          loginRequestData: "username={%username%}&password={%password%}"
+        verification:
+          loggedOutRegex: "Incorrect email or password|Incorrect username or password"
+          loggedInRegex: "access_token"
+  parameters:
+    failOnError: false
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+      scanOnlyInScope: true
+  - type: spider
+    parameters:
+      context: ArborAI Context
+      maxDuration: 2
+      maxDepth: 5
+  - type: ajaxSpider
+    parameters:
+      context: ArborAI Context
+      maxDuration: 2
+  - type: activeScan
+    parameters:
+      context: ArborAI Context
+      policy: "API-Minimal"
+      maxRuleDurationInMins: 1
+      maxScanDurationInMins: 5
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk/security/reports
+      reportFile: zap_report.html
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk/security/reports
+      reportFile: zap_report.json

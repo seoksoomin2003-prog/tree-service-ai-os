@@ -19,6 +19,15 @@ jobs:
         run: |
           cd apps/api
           pip install -r requirements.txt
+          pip install bandit pip-audit
+      - name: Run Bandit SAST scan
+        run: |
+          cd apps/api
+          bandit -r app/ -ll
+      - name: Run Dependency Audit
+        run: |
+          cd apps/api
+          pip-audit -r requirements.txt
       - name: Run Backend Tests
         run: |
           cd apps/api

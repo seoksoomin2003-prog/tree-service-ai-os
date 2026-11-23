@@ -2,9 +2,14 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
 import { Clock, CheckCircle, Calendar, ArrowRight } from 'lucide-react';
+import { useAuth } from '@/components/providers/Providers';
+import { formatDate } from '@/lib/locale';
 
 export default function CalendarView() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const tenantLocale = user?.tenant?.locale || 'en-US';
+  const tenantDateFormat = user?.tenant?.date_format || 'MM/DD/YYYY';
   const [draggedJob, setDraggedJob] = useState<string | null>(null);
 
   const { data: jobs = [], isLoading } = useQuery({
@@ -76,7 +81,7 @@ export default function CalendarView() {
       {showDate && job.scheduled_at && (
         <div className="flex items-center gap-1 text-xs text-emerald-400 mb-3 bg-emerald-500/10 px-2 py-1 rounded w-max">
           <Calendar className="w-3 h-3" />
-          {new Date(job.scheduled_at).toLocaleDateString()}
+          {formatDate(job.scheduled_at, tenantLocale, tenantDateFormat)}
         </div>
       )}
 

@@ -1,10 +1,98 @@
 import os
 from datetime import datetime
-from weasyprint import HTML, CSS
 from jinja2 import Environment, FileSystemLoader
 
 # Assuming templates are in app/templates/pdf
 TEMPLATE_DIR = os.path.join(os.path.dirname(__file__), "..", "templates", "pdf")
+
+PDF_TRANSLATIONS = {
+    "en-US": {
+        "title": "QUOTE",
+        "date": "Date",
+        "quote_no": "Quote #",
+        "prepared_for": "Prepared For:",
+        "description": "Description",
+        "amount": "Amount",
+        "base_cost_label": "Base Services Cost",
+        "hazard_premium_label": "Hazard / Risk Premium (AI Assessed)",
+        "total_cost_label": "Total Estimated Cost",
+        "footer": "This quote is valid for 30 days. Thank you for choosing {company} for your tree service needs."
+    },
+    "es-ES": {
+        "title": "PRESUPUESTO",
+        "date": "Fecha",
+        "quote_no": "Presupuesto #",
+        "prepared_for": "Preparado Para:",
+        "description": "Descripción",
+        "amount": "Importe",
+        "base_cost_label": "Costo de Servicios Base",
+        "hazard_premium_label": "Prima de Riesgo (Evaluado por IA)",
+        "total_cost_label": "Costo Total Estimado",
+        "footer": "Este presupuesto es válido por 30 días. Gracias por elegir a {company}."
+    },
+    "fr-FR": {
+        "title": "DEVIS",
+        "date": "Date",
+        "quote_no": "Devis #",
+        "prepared_for": "Préparé Pour:",
+        "description": "Description",
+        "amount": "Montant",
+        "base_cost_label": "Coût des Services de Base",
+        "hazard_premium_label": "Prime de Risque (Évalué par IA)",
+        "total_cost_label": "Coût Total Estimé",
+        "footer": "Ce devis est valable pendant 30 jours. Merci d'avoir choisi {company}."
+    },
+    "de-DE": {
+        "title": "ANGEBOT",
+        "date": "Datum",
+        "quote_no": "Angebot #",
+        "prepared_for": "Vorbereitet Für:",
+        "description": "Beschreibung",
+        "amount": "Betrag",
+        "base_cost_label": "Basisdienstleistungskosten",
+        "hazard_premium_label": "Risikoprämie (KI-bewertet)",
+        "total_cost_label": "Geschätzte Gesamtkosten",
+        "footer": "Dieses Angebot ist 30 Tage gültig. Vielen Dank, dass Sie sich für {company} entschieden haben."
+    },
+    "ja-JP": {
+        "title": "見積書",
+        "date": "日付",
+        "quote_no": "見積番号 #",
+        "prepared_for": "宛先:",
+        "description": "説明",
+        "amount": "金額",
+        "base_cost_label": "基本サービス料金",
+        "hazard_premium_label": "危険手当/リスクプレミアム（AI評価）",
+        "total_cost_label": "見積合計金額",
+        "footer": "この見積書は30日間有効です。{company}をご利用いただきありがとうございます。"
+    },
+    "zh-CN": {
+        "title": "报价单",
+        "date": "日期",
+        "quote_no": "报价单号 #",
+        "prepared_for": "客户:",
+        "description": "说明",
+        "amount": "金额",
+        "base_cost_label": "基本服务费用",
+        "hazard_premium_label": "危险/风险溢价（AI评估）",
+        "total_cost_label": "总计估算费用",
+        "footer": "本报价有效期为30天。感谢您选择{company}。"
+    },
+    "ar-SA": {
+        "title": "عرض سعر",
+        "date": "التاريخ",
+        "quote_no": "رقم عرض السعر #",
+        "prepared_for": "مُعد خصيصًا لـ:",
+        "description": "الوصف",
+        "amount": "المبلغ",
+        "base_cost_label": "تكلفة الخدمات الأساسية",
+        "hazard_premium_label": "رسوم المخاطر الإضافية (مقيّمة بالذكاء الاصطناعي)",
+        "total_cost_label": "إجمالي التكلفة التقديرية",
+        "footer": "عرض السعر هذا صالح لمدة 30 يومًا. شكرًا لاختياركم {company}."
+    }
+}
+
+from app.core.pricing import format_currency_python, format_date_python
 
 class PDFService:
     def __init__(self):
@@ -15,20 +103,33 @@ class PDFService:
         Generate a PDF for a quote using WeasyPrint and Jinja2 templates.
         Uses Next.js inspired design system matching the frontend.
         """
+        from weasyprint import HTML, CSS
         template = self.env.get_template("quote.html")
         
-        # Prepare context data
+        locale_code = tenant_data.get("locale") or "en-US"
+        
+        formatted_base_cost = format_currency_python(quote_data.get("base_cost", 0.0), locale_code)
+        formatted_hazard_premium = format_currency_python(quote_data.get("hazard_premium", 0.0), locale_code)
+        formatted_total_estimated = format_currency_python(quote_data.get("total_estimated", 0.0), locale_code)
+        formatted_generated_at = format_date_python(datetime.now(), locale_code)
+        
+        translations = PDF_TRANSLATIONS.get(locale_code, PDF_TRANSLATIONS["en-US"])
+        
         context = {
             "quote": quote_data,
             "tenant": tenant_data,
             "customer": customer_data,
-            "generated_at": datetime.now().strftime("%B %d, %Y")
+            "generated_at": formatted_generated_at,
+            "base_cost": formatted_base_cost,
+            "hazard_premium": formatted_hazard_premium,
+            "total_estimated": formatted_total_estimated,
+            "t": translations,
+            "locale": locale_code,
         }
         
-        # Render HTML string
         rendered_html = template.render(context)
         
-        # Base CSS matching the Next.js Tailwind design (vibrant, modern, clean)
+        # Logical spacing and layout properties for full LTR and RTL support
         base_css = CSS(string='''
             @page {
                 size: A4;
@@ -59,7 +160,7 @@ class PDFService:
             .title {
                 font-size: 20pt;
                 font-weight: 800;
-                color: #3b82f6; /* Blue 500 */
+                color: #10b981; /* Emerald 500 */
                 margin-bottom: 0.5rem;
             }
             .table {
@@ -70,7 +171,7 @@ class PDFService:
             }
             .table th {
                 background-color: #f8fafc;
-                text-align: left;
+                text-align: start;
                 padding: 12px;
                 font-size: 10pt;
                 text-transform: uppercase;
@@ -81,9 +182,10 @@ class PDFService:
             .table td {
                 padding: 12px;
                 border-bottom: 1px solid #e2e8f0;
+                text-align: start;
             }
             .total-section {
-                text-align: right;
+                text-align: end;
                 margin-top: 2rem;
                 font-size: 14pt;
                 font-weight: bold;

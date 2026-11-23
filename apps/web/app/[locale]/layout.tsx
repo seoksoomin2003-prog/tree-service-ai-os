@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 import type { Metadata } from "next";
 import "../globals.css";
 
@@ -56,8 +58,10 @@ export default async function RootLayout({
   // side is the easiest way to get started
   const messages = await getMessages();
 
+  const dir = locale.startsWith('ar') ? 'rtl' : 'ltr';
+
   return (
-    <html lang={locale} className="dark">
+    <html lang={locale} dir={dir} className="dark">
       <head>
         <script
           dangerouslySetInnerHTML={{

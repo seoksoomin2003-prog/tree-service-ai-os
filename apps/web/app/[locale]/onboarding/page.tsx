@@ -8,6 +8,7 @@ import { useAuth } from '@/components/providers/Providers';
 import { useRouter } from '@/i18n/routing';
 import { apiClient } from '@/lib/api';
 import { 
+  regionalProfiles,
   countryDefaults, 
   supportedCountries, 
   supportedCurrencies, 
@@ -16,6 +17,7 @@ import {
   supportedDateFormats,
   supportedMeasurementUnits
 } from '@/lib/workspaceDefaults';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
 
 type Step = 1 | 2 | 3 | 4 | 5;
 
@@ -40,6 +42,9 @@ export default function OnboardingPage() {
     timezone: 'America/New_York',
     date_format: 'MM/DD/YYYY',
     measurement_units: 'imperial',
+    locale: 'en-US',
+    measurement_system: 'Imperial',
+    time_format: '12h',
     crew_size: '',
     typical_jobs: '',
     working_hours: '',
@@ -86,6 +91,9 @@ export default function OnboardingPage() {
       timezone: onboardingQuery.data.timezone || 'America/New_York',
       date_format: onboardingQuery.data.date_format || 'MM/DD/YYYY',
       measurement_units: onboardingQuery.data.measurement_units || 'imperial',
+      locale: onboardingQuery.data.locale || 'en-US',
+      measurement_system: onboardingQuery.data.measurement_system || 'Imperial',
+      time_format: onboardingQuery.data.time_format || '12h',
       crew_size: onboardingQuery.data.crew_size || '',
       typical_jobs: onboardingQuery.data.typical_jobs || '',
       working_hours: onboardingQuery.data.working_hours || '',
@@ -145,6 +153,9 @@ export default function OnboardingPage() {
       timezone: defaults.timezone,
       date_format: defaults.date_format,
       measurement_units: defaults.measurement_units,
+      locale: defaults.locale,
+      measurement_system: defaults.measurement_system,
+      time_format: defaults.time_format,
     }));
   };
 
@@ -305,10 +316,37 @@ export default function OnboardingPage() {
                 <Header eyebrow="Step 3" title="Regional Settings" description="Choose your localization settings. These are inferred from your country but can be customized." />
 
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <SelectField label="Country" value={formData.country} onChange={handleCountryChange} options={supportedCountries} />
-                  <SelectField label="Language" value={formData.language} onChange={(value) => setFormData((prev) => ({ ...prev, language: value }))} options={supportedLanguages.map((item) => item.value)} labels={Object.fromEntries(supportedLanguages.map((item) => [item.value, item.label]))} />
-                  <SelectField label="Currency" value={formData.currency} onChange={(value) => setFormData((prev) => ({ ...prev, currency: value }))} options={supportedCurrencies} />
-                  <SelectField label="Timezone" value={formData.timezone} onChange={(value) => setFormData((prev) => ({ ...prev, timezone: value }))} options={supportedTimezones} />
+                  <SearchableSelect
+                    label="Country"
+                    value={formData.country}
+                    onChange={handleCountryChange}
+                    options={supportedCountries.map((c) => {
+                      const p = regionalProfiles[c];
+                      return {
+                        value: c,
+                        label: c,
+                        sublabel: p ? `${p.default_currency} • ${p.timezone}` : undefined,
+                      };
+                    })}
+                  />
+                  <SearchableSelect
+                    label="Language"
+                    value={formData.language}
+                    onChange={(val) => setFormData((prev) => ({ ...prev, language: val }))}
+                    options={supportedLanguages.map((l) => ({ value: l.value, label: l.label }))}
+                  />
+                  <SearchableSelect
+                    label="Currency"
+                    value={formData.currency}
+                    onChange={(val) => setFormData((prev) => ({ ...prev, currency: val }))}
+                    options={supportedCurrencies}
+                  />
+                  <SearchableSelect
+                    label="Timezone"
+                    value={formData.timezone}
+                    onChange={(val) => setFormData((prev) => ({ ...prev, timezone: val }))}
+                    options={supportedTimezones}
+                  />
                   <SelectField label="Date Format" value={formData.date_format} onChange={(value) => setFormData((prev) => ({ ...prev, date_format: value }))} options={supportedDateFormats} />
                   <SelectField label="Measurement Units" value={formData.measurement_units} onChange={(value) => setFormData((prev) => ({ ...prev, measurement_units: value }))} options={supportedMeasurementUnits.map(u => u.value)} labels={Object.fromEntries(supportedMeasurementUnits.map(u => [u.value, u.label]))} />
                 </div>

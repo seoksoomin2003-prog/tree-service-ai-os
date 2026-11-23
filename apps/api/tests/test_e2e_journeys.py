@@ -15,9 +15,10 @@ client = TestClient(app)
 
 @pytest.fixture(scope="module")
 def mock_external_services():
-    # Patch stripe and storage service globally for this test
+    # Patch stripe, storage service, and email service globally for this test
     with patch("app.services.billing.stripe") as mock_stripe, \
-         patch("app.api.endpoints.storage.storage_service") as mock_storage:
+         patch("app.api.endpoints.storage.storage_service") as mock_storage, \
+         patch("app.services.email.email_service.send_raw_email") as mock_send_email:
         
         # Configure Stripe mocks
         mock_stripe.checkout.Session.create.return_value = MagicMock(url="http://mock-stripe-checkout-url")
@@ -33,7 +34,8 @@ def mock_external_services():
         
         yield {
             "stripe": mock_stripe,
-            "storage": mock_storage
+            "storage": mock_storage,
+            "send_email": mock_send_email
         }
 
 def test_all_e2e_journeys(mock_external_services):
@@ -66,19 +68,34 @@ def test_all_e2e_journeys(mock_external_services):
         # ==========================================
         subdomain = f"test-subdomain-{uuid4()}"
         email = f"owner-{uuid4()}@example.com"
-        password = "strongpassword123"
+        password = "StrongPassword!123"
         business_name = "Arbor Test Company"
         
         # Register
         register_response = client.post("/api/v1/register", json={
             "business_name": business_name,
-            "email": email,
-            "password": password,
-            "subdomain": subdomain
+            "owner_name": "Test Owner",
+            "business_email": email,
+            "country": "Canada",
+            "password": password
         })
         assert register_response.status_code == 201, register_response.text
-        reg_data = register_response.json()
-        assert "access_token" in reg_data
+        
+        # Get user from DB
+        db_user = db.query(User).filter(User.email == email).first()
+        assert db_user is not None
+        
+        # Get verification token from DB
+        auth_token = db.query(AuthToken).filter(
+            AuthToken.user_id == db_user.id,
+            AuthToken.token_type == 'email_verification'
+        ).first()
+        assert auth_token is not None
+        
+        # Verify Email
+        verify_response = client.get(f"/api/v1/verify-email?token={auth_token.token}")
+        assert verify_response.status_code == 200, verify_response.text
+        verify_data = verify_response.json()
         
         # Login
         login_response = client.post("/api/v1/login", data={
@@ -212,8 +229,14 @@ def test_all_e2e_journeys(mock_external_services):
         tech_view_job = client.get(f"/api/v1/jobs/{job_id}", headers=tech_headers)
         assert tech_view_job.status_code == 200, tech_view_job.text
         
-        # Upload Photos (simulate multipart/form-data)
-        files = {"file": ("test_image.png", b"fake-image-bytes", "image/png")}
+        # Upload Photos (simulate multipart/form-data with valid programmatically generated PNG)
+        from PIL import Image
+        from io import BytesIO
+        img = Image.new("RGB", (10, 10), color="blue")
+        img_byte_arr = BytesIO()
+        img.save(img_byte_arr, format="PNG")
+        valid_png = img_byte_arr.getvalue()
+        files = {"file": ("test_image.png", valid_png, "image/png")}
         upload_response = client.post("/api/v1/storage/upload", headers=tech_headers, files=files)
         assert upload_response.status_code == 200, upload_response.text
         assert "bucket_path" in upload_response.json()
@@ -284,16 +307,31 @@ def test_all_e2e_journeys(mock_external_services):
         # ==========================================
         # Journey 10: Tenant Isolation Verification
         # ==========================================
-        # Create Tenant B
-        subdomain_b = f"tenant-b-{uuid4()}"
         email_b = f"owner-b-{uuid4()}@example.com"
         register_b = client.post("/api/v1/register", json={
             "business_name": "Tenant B Company",
-            "email": email_b,
-            "password": password,
-            "subdomain": subdomain_b
+            "owner_name": "Owner B",
+            "business_email": email_b,
+            "country": "Canada",
+            "password": password
         })
         assert register_b.status_code == 201
+        
+        # Get user B from DB
+        db_user_b = db.query(User).filter(User.email == email_b).first()
+        assert db_user_b is not None
+        tenant_b_id = db_user_b.tenant_id
+        
+        # Get verification token B from DB
+        auth_token_b = db.query(AuthToken).filter(
+            AuthToken.user_id == db_user_b.id,
+            AuthToken.token_type == 'email_verification'
+        ).first()
+        assert auth_token_b is not None
+        
+        # Verify Email B
+        verify_response_b = client.get(f"/api/v1/verify-email?token={auth_token_b.token}")
+        assert verify_response_b.status_code == 200, verify_response_b.text
         
         # Login B
         login_b = client.post("/api/v1/login", data={
@@ -301,8 +339,6 @@ def test_all_e2e_journeys(mock_external_services):
             "password": password
         })
         token_b = login_b.json()["access_token"]
-        db_user_b = db.query(User).filter(User.email == email_b).first()
-        tenant_b_id = db_user_b.tenant_id
         
         # Tenant B tries to query Tenant A's client/job using Tenant B token & Tenant A header
         cross_headers = {

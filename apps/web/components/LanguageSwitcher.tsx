@@ -7,13 +7,20 @@ import { Globe } from 'lucide-react';
 import React, { useState, useRef, useEffect } from 'react';
 
 const locales = [
-  { code: 'en', label: 'English' },
-  { code: 'es', label: 'Español' },
-  { code: 'fr', label: 'Français' },
-  { code: 'de', label: 'Deutsch' },
-  { code: 'ja', label: '日本語' },
-  { code: 'zh', label: '中文' },
-  { code: 'ar', label: 'العربية' },
+  { code: 'en-US', label: 'English (US)' },
+  { code: 'en-CA', label: 'English (CA)' },
+  { code: 'en-GB', label: 'English (UK)' },
+  { code: 'en-AU', label: 'English (AU)' },
+  { code: 'en-NZ', label: 'English (NZ)' },
+  { code: 'es-ES', label: 'Español' },
+  { code: 'fr-FR', label: 'Français' },
+  { code: 'de-DE', label: 'Deutsch' },
+  { code: 'it-IT', label: 'Italiano' },
+  { code: 'nl-NL', label: 'Nederlands' },
+  { code: 'ja-JP', label: '日本語' },
+  { code: 'ko-KR', label: '한국어' },
+  { code: 'zh-CN', label: '中文' },
+  { code: 'ar-SA', label: 'العربية' },
 ];
 
 export function LanguageSwitcher({ position = 'down' }: { position?: 'up' | 'down' }) {
@@ -71,7 +78,7 @@ export function LanguageSwitcher({ position = 'down' }: { position?: 'up' | 'dow
       </button>
       
       {isOpen && (
-        <div className={`absolute ${positionClass} w-48 bg-card border border-border rounded-xl shadow-2xl overflow-hidden z-50 transition-all duration-200 transform scale-100 opacity-100`}>
+        <div className={`absolute ${positionClass} w-48 bg-card border border-border rounded-xl shadow-2xl z-50 transition-all duration-200 transform scale-100 opacity-100 max-h-72 overflow-y-auto`}>
           <div className="p-1">
             {locales.map((l) => (
               <button

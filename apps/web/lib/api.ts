@@ -10,29 +10,61 @@ export const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true, // Allow cookies to be sent across ports/origins
 });
 
 apiClient.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('jwt_token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+    const protocol = window.location.protocol;
+    const hostname = window.location.hostname;
+    config.baseURL = `${protocol}//${hostname}:4000/api/v1`;
   }
   return config;
 });
+
+
+function isPublicRoute(pathname: string): boolean {
+  // Normalize pathname by removing locale prefix (e.g. /en-US/auth/login -> /auth/login)
+  const cleanPath = pathname.replace(/^\/[a-zA-Z]{2}(?:-[a-zA-Z]{2})?(\/|$)/, '/').replace(/\/$/, '') || '/';
+  
+  // Public paths list
+  const publicPaths = [
+    '/',
+    '/contact',
+    '/pricing',
+    '/terms',
+    '/privacy',
+    '/cookies',
+    '/compare',
+    '/solutions',
+    '/features',
+    '/faq',
+  ];
+  
+  if (publicPaths.includes(cleanPath)) {
+    return true;
+  }
+  
+  // Any path starting with /auth/ is public
+  if (cleanPath.startsWith('/auth/')) {
+    return true;
+  }
+  
+  return false;
+}
 
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
       if (typeof window !== 'undefined') {
-        localStorage.removeItem('jwt_token');
         localStorage.removeItem('tenant_id');
         localStorage.removeItem('user_data');
-        const localeMatch = window.location.pathname.match(/^\/([a-z]{2})(?:\/|$)/i);
-        const localePrefix = localeMatch ? `/${localeMatch[1]}` : '/en';
-        window.location.href = `${localePrefix}/auth/login`;
+        if (!isPublicRoute(window.location.pathname)) {
+          const localeMatch = window.location.pathname.match(/^\/([a-z]{2}-[a-z]{2})(?:\/|$)/i);
+          const localePrefix = localeMatch ? `/${localeMatch[1]}` : '/en-US';
+          window.location.href = `${localePrefix}/auth/login`;
+        }
       }
     }
     return Promise.reject(error);

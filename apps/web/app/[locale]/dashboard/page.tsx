@@ -5,9 +5,12 @@ import { apiClient } from '@/lib/api';
 import { Link } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
 import { Sparkles, Calendar, Activity, ChevronRight, DollarSign, Briefcase } from 'lucide-react';
+import { formatNumber } from '@/lib/locale';
+import { useLocaleSettings } from '@/components/providers/LocaleProvider';
 
 export default function DashboardOverview() {
   const t = useTranslations('Dashboard');
+  const { locale } = useLocaleSettings();
   
   const { data: jobs, isLoading: loadingJobs } = useQuery({
     queryKey: ['jobs'],
@@ -48,8 +51,8 @@ export default function DashboardOverview() {
             <div className="h-10 mt-3 bg-white/5 rounded animate-pulse w-24" />
           ) : (
             <p className="text-4xl font-extrabold text-white mt-3 flex items-baseline gap-1">
-              {activeJobs}
-              <span className="text-lg text-muted font-normal">/ {totalJobs}</span>
+              {formatNumber(activeJobs, locale)}
+              <span className="text-lg text-muted font-normal">/ {formatNumber(totalJobs, locale)}</span>
             </p>
           )}
           <span className="text-xs text-muted/80 mt-3 block">{t('active_jobs_caption')}</span>

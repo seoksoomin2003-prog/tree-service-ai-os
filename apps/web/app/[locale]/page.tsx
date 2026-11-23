@@ -2,9 +2,30 @@ import { Link } from '@/i18n/routing';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { getTranslations } from 'next-intl/server';
 import { Sparkles, ArrowRight, ShieldCheck, Zap, BarChart3, RefreshCw, Smartphone } from 'lucide-react';
+import { apiClient } from '@/lib/api';
 
-export default async function LandingPage() {
+export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
   const t = await getTranslations('LandingPage');
+
+  let starterPrice = '$149.00';
+  let scalePrice = '$349.00';
+  let period = '/month';
+
+  try {
+    const res = await apiClient.get(`/billing/pricing?locale=${locale}`);
+    const starterPlan = res.data.find((p: any) => p.plan_id === 'starter');
+    const scalePlan = res.data.find((p: any) => p.plan_id === 'scale');
+    if (starterPlan) {
+      starterPrice = starterPlan.localized_price;
+      period = starterPlan.billing_period;
+    }
+    if (scalePlan) {
+      scalePrice = scalePlan.localized_price;
+    }
+  } catch (e) {
+    console.error("Failed to fetch pricing from API:", e);
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground animate-fade-in">
@@ -109,8 +130,8 @@ export default async function LandingPage() {
                 <h3 className="text-xl font-bold text-white">{t('pricing.starter.name')}</h3>
                 <p className="text-sm text-muted mt-2">{t('pricing.starter.description')}</p>
                 <div className="mt-8 flex items-baseline gap-1">
-                  <span className="text-5xl font-black text-white">$149</span>
-                  <span className="text-muted">/ month</span>
+                  <span className="text-5xl font-black text-white">{starterPrice}</span>
+                  <span className="text-muted">{period}</span>
                 </div>
                 <div className="w-full h-px bg-white/[0.06] my-6" />
                 <ul className="space-y-4 text-sm text-gray-300">
@@ -133,8 +154,8 @@ export default async function LandingPage() {
                 <h3 className="text-xl font-bold text-white">{t('pricing.scale.name')}</h3>
                 <p className="text-sm text-emerald-300 mt-2">{t('pricing.scale.description')}</p>
                 <div className="mt-8 flex items-baseline gap-1">
-                  <span className="text-5xl font-black text-white">$349</span>
-                  <span className="text-muted">/ month</span>
+                  <span className="text-5xl font-black text-white">{scalePrice}</span>
+                  <span className="text-muted">{period}</span>
                 </div>
                 <div className="w-full h-px bg-emerald-500/10 my-6" />
                 <ul className="space-y-4 text-sm text-gray-300">

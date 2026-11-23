@@ -6,9 +6,12 @@ import { useRouter, Link } from '@/i18n/routing';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
 import { UserCircle, Mail, Phone, MapPin, FileText, Calendar, Trash2, Edit, Plus } from 'lucide-react';
+import { formatCurrency, formatDateTime } from '@/lib/locale';
+import { useLocaleSettings } from '@/components/providers/LocaleProvider';
 
 export default function CustomerDetailPage() {
   const { id } = useParams<{id: string}>();
+  const { locale: tenantLocale, currency: tenantCurrency, dateFormat: tenantDateFormat, timeFormat: tenantTimeFormat } = useLocaleSettings();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [newNote, setNewNote] = useState('');
@@ -199,7 +202,7 @@ export default function CustomerDetailPage() {
                   <div key={quote.id} className="p-4 rounded-xl bg-background border border-border flex items-center justify-between gap-4">
                     <div>
                       <p className="font-bold text-white">Quote #{quote.id.substring(0, 8)}</p>
-                      <p className="text-xs text-gray-500">Total: ${quote.total_estimated}</p>
+                      <p className="text-xs text-gray-500">Total: {formatCurrency(quote.total_estimated, tenantLocale, tenantCurrency)}</p>
                     </div>
                     <div className="flex items-center gap-3">
                       {quote.pdf_url && (
@@ -256,7 +259,7 @@ export default function CustomerDetailPage() {
                 {customer.notes.map((note: any) => (
                   <div key={note.id} className="p-4 rounded-xl bg-background border border-border">
                     <p className="text-sm text-white">{note.note}</p>
-                    <p className="text-xs text-gray-500 mt-2">{new Date(note.created_at).toLocaleString()}</p>
+                    <p className="text-xs text-gray-500 mt-2">{formatDateTime(note.created_at, tenantLocale, tenantDateFormat, tenantTimeFormat)}</p>
                   </div>
                 ))}
               </div>

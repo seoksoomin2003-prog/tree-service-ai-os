@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.middleware.tenant import get_tenant_id
-from app.core.auth import get_current_user
+from app.core.auth import get_current_user, RoleChecker
 from app.repositories.quote import QuoteRepository
 from app.repositories.job import JobRepository
 from app.schemas.domain import QuoteCreate, QuoteUpdate, QuoteResponse
@@ -12,15 +12,19 @@ from typing import List
 
 router = APIRouter()
 
+require_management = RoleChecker(["Owner", "Admin", "Manager"])
+
 
 @router.get("/", response_model=List[QuoteResponse])
 def read_quotes(
     db: Session = Depends(get_db),
     tenant_id: UUID = Depends(get_tenant_id),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
+    limit: int = 100,
+    offset: int = 0
 ):
     repo = QuoteRepository(db, tenant_id=tenant_id)
-    return repo.get_all()
+    return repo.get_all(limit=limit, offset=offset)
 
 
 @router.get("/{quote_id}", response_model=QuoteResponse)
@@ -42,7 +46,7 @@ def create_quote(
     quote_in: QuoteCreate,
     db: Session = Depends(get_db),
     tenant_id: UUID = Depends(get_tenant_id),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_management)
 ):
     repo = QuoteRepository(db, tenant_id=tenant_id)
     quote = Quote(
@@ -52,7 +56,32 @@ def create_quote(
         hazard_premium=quote_in.hazard_premium,
         total_estimated=quote_in.total_estimated,
         status=quote_in.status,
-        pdf_url=quote_in.pdf_url
+        pdf_url=quote_in.pdf_url,
+        
+        # Snapshot & Audit Fields
+        base_currency=quote_in.base_currency,
+        display_currency=quote_in.display_currency,
+        exchange_rate_used=quote_in.exchange_rate_used,
+        exchange_rate_timestamp=quote_in.exchange_rate_timestamp,
+        currency_snapshot=quote_in.currency_snapshot,
+        pricing_version=quote_in.pricing_version,
+        prompt_version=quote_in.prompt_version,
+        ai_confidence=quote_in.ai_confidence,
+        requires_human_review=quote_in.requires_human_review,
+        reviewed_by=quote_in.reviewed_by,
+        reviewed_at=quote_in.reviewed_at,
+        is_approved=quote_in.is_approved,
+        
+        gemini_output=quote_in.gemini_output,
+        pricing_inputs=quote_in.pricing_inputs,
+        region_profile=quote_in.region_profile,
+        risk_breakdown=quote_in.risk_breakdown,
+        feature_extraction=quote_in.feature_extraction,
+        labor_breakdown=quote_in.labor_breakdown,
+        equipment_breakdown=quote_in.equipment_breakdown,
+        travel_breakdown=quote_in.travel_breakdown,
+        insurance_breakdown=quote_in.insurance_breakdown,
+        final_quote=quote_in.final_quote
     )
     return repo.create(quote)
 
@@ -63,7 +92,7 @@ def update_quote(
     quote_in: QuoteUpdate,
     db: Session = Depends(get_db),
     tenant_id: UUID = Depends(get_tenant_id),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_management)
 ):
     repo = QuoteRepository(db, tenant_id=tenant_id)
     quote = repo.get_by_id(quote_id)
@@ -84,7 +113,7 @@ def convert_quote_to_job(
     quote_id: UUID,
     db: Session = Depends(get_db),
     tenant_id: UUID = Depends(get_tenant_id),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_management)
 ):
     repo = QuoteRepository(db, tenant_id=tenant_id)
     quote = repo.get_by_id(quote_id)
@@ -108,7 +137,7 @@ def generate_quote_pdf(
     quote_id: UUID,
     db: Session = Depends(get_db),
     tenant_id: UUID = Depends(get_tenant_id),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_management)
 ):
     repo = QuoteRepository(db, tenant_id=tenant_id)
     quote = repo.get_by_id(quote_id)

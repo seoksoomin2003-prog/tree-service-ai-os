@@ -13,3 +13,10 @@ __pycache__/
 .pytest_cache/
 .pnpm-store/
 venv/
+cookies.txt
+test_*.py
+
+# Keep the real test suite, ignore local scratch scripts
+!apps/api/tests/test_*.py
+apps/api/scratch/
+apps/api/test_me.py

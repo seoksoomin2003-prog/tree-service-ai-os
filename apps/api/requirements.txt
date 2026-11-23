@@ -17,3 +17,5 @@ weasyprint
 sentry-sdk
 slowapi
 structlog
+Pillow
+

@@ -13,14 +13,16 @@ interface User {
   role: string;
   name?: string | null;
   onboardingComplete: boolean;
+  tenant?: any;
 }
 
 interface AuthContextType {
   user: User | null;
   tenantId: string | null;
-  login: (email: string, password: string, redirectPath?: string) => Promise<void>;
+  login: (email: string, password: string, redirectPath?: string) => Promise<{ status: string; mfaToken?: string }>;
   logout: () => void;
   refreshSession: (redirectPath?: string) => Promise<void>;
+  verifyMfaLogin: (mfaToken: string, code: string, redirectPath?: string) => Promise<void>;
   isLoading: boolean;
 }
 
@@ -33,16 +35,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    const token = localStorage.getItem('jwt_token');
     const tenant = localStorage.getItem('tenant_id');
-    if (!token || !tenant) {
-      setIsLoading(false);
-      return;
-    }
-
     refreshSession()
       .catch(() => {
-        localStorage.removeItem('jwt_token');
         localStorage.removeItem('tenant_id');
         localStorage.removeItem('user_data');
         setUser(null);
@@ -56,15 +51,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.push(nextPath);
   };
 
-  const persistSession = async (accessToken: string, tenantId: string, redirectPath?: string) => {
-    localStorage.setItem('jwt_token', accessToken);
+  const persistSession = async (tenantId: string, redirectPath?: string) => {
     localStorage.setItem('tenant_id', tenantId);
 
-    const profile = await apiClient.get('/users/me', {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    });
+    const profile = await apiClient.get('/users/me');
 
     const userData = {
       id: profile.data.id,
@@ -72,6 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       role: profile.data.role,
       name: profile.data.name,
       onboardingComplete: Boolean(profile.data.onboarding_complete),
+      tenant: profile.data.tenant,
     };
 
     localStorage.setItem('user_data', JSON.stringify(userData));
@@ -81,19 +72,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const refreshSession = async (redirectPath?: string) => {
-    const token = localStorage.getItem('jwt_token');
     const tenant = localStorage.getItem('tenant_id');
-    if (!token || !tenant) {
+
+    // Call refresh API first to rotate tokens and verify cookie session
+    try {
+      await apiClient.post('/refresh');
+    } catch (e) {
       setUser(null);
       setTenantId(null);
       return;
     }
 
-    const profile = await apiClient.get('/users/me', {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
+    const profile = await apiClient.get('/users/me');
 
     const userData = {
       id: profile.data.id,
@@ -101,11 +91,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       role: profile.data.role,
       name: profile.data.name,
       onboardingComplete: Boolean(profile.data.onboarding_complete),
+      tenant: profile.data.tenant,
     };
 
     localStorage.setItem('user_data', JSON.stringify(userData));
     setUser(userData);
-    setTenantId(tenant);
+    setTenantId(tenant || profile.data.tenant_id);
 
     if (redirectPath) {
       pushWithOnboardingGuard(profile.data, redirectPath);
@@ -121,11 +112,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
 
-    await persistSession(res.data.access_token, res.data.tenant_id, redirectPath);
+    if (res.data.status === 'mfa_required') {
+      return { status: 'mfa_required', mfaToken: res.data.mfa_token };
+    }
+
+    await persistSession(res.data.tenant_id, redirectPath);
+    return { status: 'success' };
   };
 
-  const logout = () => {
-    localStorage.removeItem('jwt_token');
+  const verifyMfaLogin = async (mfaToken: string, code: string, redirectPath?: string) => {
+    const res = await apiClient.post('/login/mfa', { mfa_token: mfaToken, code });
+    await persistSession(res.data.tenant_id, redirectPath);
+  };
+
+  const logout = async () => {
+    try {
+      await apiClient.post('/logout');
+    } catch (e) {
+      // Ignore
+    }
     localStorage.removeItem('tenant_id');
     localStorage.removeItem('user_data');
     setUser(null);
@@ -134,7 +139,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, tenantId, login, logout, refreshSession, isLoading }}>
+    <AuthContext.Provider value={{ user, tenantId, login, logout, refreshSession, verifyMfaLogin, isLoading }}>
       {children}
     </AuthContext.Provider>
   );
@@ -142,11 +147,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 export const useAuth = () => useContext(AuthContext);
 
+import { LocaleProvider } from './LocaleProvider';
+
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        {children}
+        <LocaleProvider>
+          {children}
+        </LocaleProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

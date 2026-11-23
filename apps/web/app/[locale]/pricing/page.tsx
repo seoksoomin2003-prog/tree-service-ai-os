@@ -1,11 +1,34 @@
 import { Link } from '@/i18n/routing';
+import { getTranslations } from 'next-intl/server';
+import { apiClient } from '@/lib/api';
 
 export const metadata = {
   title: "ArborAI Pricing - Flexible Plans for Tree Service Fleets",
   description: "Transparent billing packages connected via Stripe. Select between Starter and Scale plans to automate your arborist workflows.",
 };
 
-export default function PricingPage() {
+export default async function PricingPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+
+  let starterPrice = '$149.00';
+  let scalePrice = '$349.00';
+  let period = '/month';
+
+  try {
+    const res = await apiClient.get(`/billing/pricing?locale=${locale}`);
+    const starterPlan = res.data.find((p: any) => p.plan_id === 'starter');
+    const scalePlan = res.data.find((p: any) => p.plan_id === 'scale');
+    if (starterPlan) {
+      starterPrice = starterPlan.localized_price;
+      period = starterPlan.billing_period;
+    }
+    if (scalePlan) {
+      scalePrice = scalePlan.localized_price;
+    }
+  } catch (e) {
+    console.error("Failed to fetch pricing from API:", e);
+  }
+
   return (
     <div className="bg-background text-foreground min-h-screen">
       <header className="border-b border-border px-6 py-4 flex justify-between items-center bg-card/50 backdrop-blur-md sticky top-0 z-50">
@@ -29,8 +52,8 @@ export default function PricingPage() {
               <h3 className="text-xl font-bold text-gray-300">Starter Fleet</h3>
               <p className="text-sm text-gray-400 mt-1">Best for owner-operators or single crews.</p>
               <div className="mt-6 flex items-baseline gap-1">
-                <span className="text-4xl font-extrabold">$149</span>
-                <span className="text-gray-400">/mo</span>
+                <span className="text-4xl font-extrabold">{starterPrice}</span>
+                <span className="text-gray-400">{period}</span>
               </div>
               <ul className="mt-6 space-y-3 text-sm text-gray-300">
                 <li>✓ Up to 3 active crews</li>
@@ -51,8 +74,8 @@ export default function PricingPage() {
               <h3 className="text-xl font-bold text-white">Scale Engine</h3>
               <p className="text-sm text-emerald-300 mt-1">For growing multi-tenant companies.</p>
               <div className="mt-6 flex items-baseline gap-1">
-                <span className="text-4xl font-extrabold">$349</span>
-                <span className="text-gray-400">/mo</span>
+                <span className="text-4xl font-extrabold">{scalePrice}</span>
+                <span className="text-gray-400">{period}</span>
               </div>
               <ul className="mt-6 space-y-3 text-sm text-gray-300">
                 <li>✓ Unlimited crews & dispatches</li>

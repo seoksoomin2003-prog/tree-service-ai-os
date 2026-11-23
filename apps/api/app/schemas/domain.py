@@ -1,12 +1,15 @@
 from pydantic import BaseModel, EmailStr
 from uuid import UUID
-from typing import Optional, List
+from typing import Optional, List, Any
 import datetime
 
 class Token(BaseModel):
+
     access_token: str
     token_type: str
     tenant_id: Optional[UUID] = None
+    status: Optional[str] = "success"
+    mfa_token: Optional[str] = None
 
 class TokenData(BaseModel):
     username: Optional[str] = None
@@ -43,6 +46,9 @@ class CompanyResponse(BaseModel):
     timezone: Optional[str] = None
     date_format: Optional[str] = None
     number_format: Optional[str] = None
+    locale: Optional[str] = None
+    measurement_system: Optional[str] = None
+    time_format: Optional[str] = None
     onboarding_complete: bool = False
 
 
@@ -63,6 +69,9 @@ class OnboardingStateResponse(BaseModel):
     timezone: Optional[str] = None
     date_format: Optional[str] = None
     measurement_units: Optional[str] = None
+    locale: Optional[str] = None
+    measurement_system: Optional[str] = None
+    time_format: Optional[str] = None
     crew_size: Optional[str] = None
     typical_jobs: Optional[str] = None
     working_hours: Optional[str] = None
@@ -85,6 +94,9 @@ class OnboardingUpdateRequest(BaseModel):
     timezone: str
     date_format: str
     measurement_units: str
+    locale: str
+    measurement_system: str
+    time_format: str
     crew_size: Optional[str] = None
     typical_jobs: Optional[str] = None
     working_hours: Optional[str] = None
@@ -104,13 +116,13 @@ class JobBase(BaseModel):
     client_id: UUID
     status: Optional[str] = "scheduled"
     location: Optional[str] = None
-    checklists: Optional[list] = None
+    checklists: Optional[Any] = None
     scheduled_at: Optional[datetime.datetime] = None
 
 class JobUpdate(BaseModel):
     status: Optional[str] = None
     location: Optional[str] = None
-    checklists: Optional[list] = None
+    checklists: Optional[Any] = None
     scheduled_at: Optional[datetime.datetime] = None
 
 class JobCreate(JobBase):
@@ -220,6 +232,31 @@ class QuoteBase(BaseModel):
     total_estimated: float
     status: Optional[str] = "draft"
     pdf_url: Optional[str] = None
+    
+    # Audit & Snapshot fields
+    base_currency: Optional[str] = None
+    display_currency: Optional[str] = None
+    exchange_rate_used: Optional[float] = None
+    exchange_rate_timestamp: Optional[datetime.datetime] = None
+    currency_snapshot: Optional[dict] = None
+    pricing_version: Optional[str] = None
+    prompt_version: Optional[str] = None
+    ai_confidence: Optional[float] = None
+    requires_human_review: bool = False
+    reviewed_by: Optional[str] = None
+    reviewed_at: Optional[datetime.datetime] = None
+    is_approved: bool = True
+    
+    gemini_output: Optional[str] = None
+    pricing_inputs: Optional[dict] = None
+    region_profile: Optional[dict] = None
+    risk_breakdown: Optional[dict] = None
+    feature_extraction: Optional[dict] = None
+    labor_breakdown: Optional[dict] = None
+    equipment_breakdown: Optional[dict] = None
+    travel_breakdown: Optional[dict] = None
+    insurance_breakdown: Optional[dict] = None
+    final_quote: Optional[dict] = None
 
 class QuoteCreate(QuoteBase):
     pass
@@ -227,6 +264,10 @@ class QuoteCreate(QuoteBase):
 class QuoteUpdate(BaseModel):
     status: Optional[str] = None
     pdf_url: Optional[str] = None
+    requires_human_review: Optional[bool] = None
+    reviewed_by: Optional[str] = None
+    reviewed_at: Optional[datetime.datetime] = None
+    is_approved: Optional[bool] = None
 
 class QuoteResponse(QuoteBase):
     id: UUID
@@ -255,3 +296,7 @@ class MFASetupResponse(BaseModel):
 
 class MFAVerifyResponse(BaseModel):
     backup_codes: List[str]
+
+class MFALoginRequest(BaseModel):
+    mfa_token: str
+    code: str

@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, Request
+from app.core.rate_limit import limiter
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.middleware.tenant import get_tenant_id
@@ -60,6 +61,11 @@ def get_current_user_profile(
             "default_language": tenant.default_language if tenant else None,
             "default_currency": tenant.default_currency if tenant else None,
             "timezone": tenant.timezone if tenant else None,
+            "locale": tenant.locale if tenant else None,
+            "measurement_system": tenant.measurement_system if tenant else None,
+            "time_format": tenant.time_format if tenant else None,
+            "date_format": tenant.date_format if tenant else None,
+            "measurement_units": tenant.measurement_units if tenant else None,
         }
     }
 
@@ -84,11 +90,18 @@ def update_current_user_profile(
 @router.get("/me/sessions")
 def get_current_user_sessions(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
+    limit: int = 100,
+    offset: int = 0
 ):
     from app.models.domain import UserSession
 
-    sessions = db.query(UserSession).filter(UserSession.user_id == current_user.id).all()
+    if limit > 100 or limit <= 0:
+        limit = 100
+    if offset < 0:
+        offset = 0
+
+    sessions = db.query(UserSession).filter(UserSession.user_id == current_user.id).limit(limit).offset(offset).all()
     if not sessions:
         return [{
             "id": "current",
@@ -111,16 +124,32 @@ def get_current_user_sessions(
 
 
 @router.put("/me/password")
+@limiter.limit("5/minute")
 def update_password(
     req: PasswordUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     if not security.verify_password(req.current_password, current_user.hashed_password):
         raise HTTPException(status_code=400, detail="Incorrect current password")
 
-    current_user.hashed_password = security.get_password_hash(req.new_password)
+    try:
+        security.validate_password_complexity(req.new_password)
+        from app.api.endpoints.auth import check_password_history, add_to_password_history
+        check_password_history(db, current_user.id, req.new_password)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    hashed_pwd = security.get_password_hash(req.new_password)
+    current_user.hashed_password = hashed_pwd
+    add_to_password_history(db, current_user.id, hashed_pwd)
+
+    # Invalidate all user sessions (Forced Logout)
+    from app.models.domain import UserSession
+    db.query(UserSession).filter(UserSession.user_id == current_user.id).update({"is_active": False})
     db.commit()
+
     return {"status": "success"}
 
 
@@ -137,7 +166,7 @@ def revoke_session(
 
     session = db.query(UserSession).filter(UserSession.id == session_id, UserSession.user_id == current_user.id).first()
     if session:
-        db.delete(session)
+        session.is_active = False
         db.commit()
     return {"status": "success"}
 
@@ -146,15 +175,23 @@ def revoke_session(
 def get_users(
     db: Session = Depends(get_db),
     tenant_id: UUID = Depends(get_tenant_id),
-    current_user: User = Depends(require_admin)
+    current_user: User = Depends(require_admin),
+    limit: int = 100,
+    offset: int = 0
 ):
-    users = db.query(User).filter(User.tenant_id == tenant_id).all()
+    if limit > 100 or limit <= 0:
+        limit = 100
+    if offset < 0:
+        offset = 0
+    users = db.query(User).filter(User.tenant_id == tenant_id).limit(limit).offset(offset).all()
     return [{"id": str(user.id), "email": user.email, "role": user.role, "is_active": user.is_active} for user in users]
 
 
 @router.post("/invite")
+@limiter.limit("5/minute")
 def invite_user(
     req: InviteRequest,
+    request: Request,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     tenant_id: UUID = Depends(get_tenant_id),
@@ -204,8 +241,10 @@ def invite_user(
 
 
 @router.post("/accept-invite")
+@limiter.limit("5/minute")
 def accept_invite(
     req: AcceptInviteRequest,
+    request: Request,
     db: Session = Depends(get_db)
 ):
     try:

@@ -74,8 +74,10 @@ def create_portal_session(
     return {"url": url}
 
 @router.post("/subscription/change")
+@limiter.limit("5/minute")
 def update_subscription(
     req: PlanUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     tenant_id: UUID = Depends(get_tenant_id),
     current_user: User = Depends(get_current_user)
@@ -85,7 +87,9 @@ def update_subscription(
     return {"status": "success", "new_plan": req.plan_id}
 
 @router.post("/subscription/cancel")
+@limiter.limit("5/minute")
 def cancel_subscription(
+    request: Request,
     db: Session = Depends(get_db),
     tenant_id: UUID = Depends(get_tenant_id),
     current_user: User = Depends(get_current_user)
@@ -95,6 +99,7 @@ def cancel_subscription(
     return {"status": "success", "message": "Subscription will cancel at period end"}
 
 @router.post("/webhook")
+@limiter.limit("60/minute")
 async def stripe_webhook(
     request: Request,
     stripe_signature: Optional[str] = Header(None),
@@ -115,3 +120,68 @@ async def stripe_webhook(
     service.handle_webhook(event)
             
     return {"status": "success"}
+
+@router.get("/pricing")
+def get_pricing_plans(
+    request: Request,
+    locale: Optional[str] = None,
+    db: Session = Depends(get_db)
+):
+    from app.core.pricing import BASE_USD_PRICES, resolve_currency_from_locale, format_currency_python, get_localized_period, get_converted_price
+    from app.models.domain import Tenant
+    from app.core.security import ALGORITHM
+    import jwt
+    
+    # Try to resolve tenant from auth header manually if present
+    auth_header = request.headers.get("authorization", "")
+    tenant_id = None
+    if auth_header.startswith("Bearer "):
+        token = auth_header.split(" ", 1)[1]
+        try:
+            payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[ALGORITHM])
+            tenant_id = payload.get("tenant_id")
+        except Exception:
+            pass
+            
+    tenant = None
+    if tenant_id:
+        try:
+            tenant = db.query(Tenant).filter(Tenant.id == UUID(str(tenant_id))).first()
+        except Exception:
+            pass
+            
+    # Resolve locale and currency with Regional Settings cascade priority
+    active_locale = "en-US"
+    if tenant and tenant.locale:
+        active_locale = tenant.locale
+    elif locale:
+        active_locale = locale
+        
+    currency = "USD"
+    if tenant and tenant.default_currency:
+        currency = tenant.default_currency
+    else:
+        currency = resolve_currency_from_locale(active_locale)
+        
+    response_plans = []
+    for plan_key, plan_info in BASE_USD_PRICES.items():
+        base_usd = plan_info["base_usd"]
+        amount = get_converted_price(base_usd, currency)
+        stripe_price_id = f"price_dynamic_{plan_key}_{currency.lower()}"
+        
+        formatted_price = format_currency_python(amount, currency, active_locale)
+        billing_period = get_localized_period(active_locale)
+        
+        response_plans.append({
+            "plan_id": plan_key,
+            "name": plan_info["name"],
+            "amount": amount,
+            "base_usd": base_usd,
+            "currency": currency,
+            "localized_price": formatted_price,
+            "billing_period": billing_period,
+            "stripe_price_id": stripe_price_id,
+            "locale": active_locale
+        })
+        
+    return response_plans

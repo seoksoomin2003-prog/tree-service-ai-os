@@ -8,8 +8,10 @@ import { useMutation } from '@tanstack/react-query';
 import axios from 'axios';
 import { UserPlus, ArrowRight } from 'lucide-react';
 import { useAuth } from '@/components/providers/Providers';
+import { useTranslations } from 'next-intl';
 
 function AcceptInviteForm() {
+  const t = useTranslations('AuthPages.accept_invite');
   const searchParams = useSearchParams();
   const router = useRouter();
   const { refreshSession } = useAuth();
@@ -22,29 +24,30 @@ function AcceptInviteForm() {
 
   useEffect(() => {
     if (!token) {
-      setError('Invalid or missing invitation token. Please request a new invite link from your manager.');
+      setError(t('invalid_token'));
     }
-  }, [token]);
+  }, [token, t]);
 
   const acceptMutation = useMutation({
     mutationFn: async () => {
       const res = await axios.post(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1'}/users/accept-invite`, {
         token,
         password
+      }, {
+        withCredentials: true
       });
       return res.data;
     },
     onSuccess: async (data) => {
       setSuccess(true);
       setError('');
-      if (data.access_token && data.tenant_id) {
-        localStorage.setItem('jwt_token', data.access_token);
+      if (data.tenant_id) {
         localStorage.setItem('tenant_id', data.tenant_id);
         await refreshSession('/dashboard');
       }
     },
     onError: (err: any) => {
-      setError(err.response?.data?.detail || 'Failed to accept invitation.');
+      setError(err.response?.data?.detail || err.message || t('failed'));
     }
   });
 
@@ -52,7 +55,7 @@ function AcceptInviteForm() {
     e.preventDefault();
     if (!token) return;
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError(t('no_match'));
       return;
     }
     acceptMutation.mutate();
@@ -64,8 +67,8 @@ function AcceptInviteForm() {
         <div className="mx-auto w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4">
           <UserPlus className="w-6 h-6" />
         </div>
-        <h1 className="text-3xl font-black text-white">Accept Invitation</h1>
-        <p className="text-sm text-gray-400">Create a password to activate your account</p>
+        <h1 className="text-3xl font-black text-white">{t('title')}</h1>
+        <p className="text-sm text-gray-400">{t('subtitle')}</p>
       </div>
 
       {error && (
@@ -77,19 +80,19 @@ function AcceptInviteForm() {
       {success ? (
         <div className="space-y-6 text-center">
           <div className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm font-bold">
-            Account activated successfully!
+            {t('success')}
           </div>
           <button 
             onClick={() => router.push('/auth/login')}
             className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-black font-extrabold rounded-xl transition-all text-sm shadow-lg flex items-center justify-center gap-2"
           >
-            Proceed to Login <ArrowRight className="w-4 h-4" />
+            {t('proceed')} <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs uppercase tracking-wider text-gray-400 font-bold mb-2">Create Password</label>
+            <label className="block text-xs uppercase tracking-wider text-gray-400 font-bold mb-2">{t('create_password')}</label>
             <input 
               type="password" 
               required
@@ -101,7 +104,7 @@ function AcceptInviteForm() {
             />
           </div>
           <div>
-            <label className="block text-xs uppercase tracking-wider text-gray-400 font-bold mb-2">Confirm Password</label>
+            <label className="block text-xs uppercase tracking-wider text-gray-400 font-bold mb-2">{t('confirm_password')}</label>
             <input 
               type="password" 
               required
@@ -118,7 +121,7 @@ function AcceptInviteForm() {
             disabled={acceptMutation.isPending || !token}
             className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-black font-extrabold rounded-xl transition-all text-sm shadow-lg shadow-emerald-500/20 disabled:opacity-50"
           >
-            {acceptMutation.isPending ? 'Activating...' : 'Activate Account'}
+            {acceptMutation.isPending ? t('activating') : t('activate_btn')}
           </button>
         </form>
       )}

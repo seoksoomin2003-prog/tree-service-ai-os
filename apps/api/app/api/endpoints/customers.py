@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.middleware.tenant import get_tenant_id
-from app.core.auth import get_current_user
+from app.core.auth import get_current_user, RoleChecker
 from app.repositories.customer import CustomerRepository
 from app.schemas.domain import ClientCreate, ClientUpdate, ClientResponse
 from app.models.domain import Client, User, CustomerNote, Job, Quote
@@ -11,6 +11,9 @@ from typing import List
 from pydantic import BaseModel
 
 router = APIRouter()
+
+require_management = RoleChecker(["Owner", "Admin", "Manager"])
+require_admin = RoleChecker(["Owner", "Admin"])
 
 
 class CustomerNoteCreate(BaseModel):
@@ -21,10 +24,12 @@ class CustomerNoteCreate(BaseModel):
 def read_customers(
     db: Session = Depends(get_db),
     tenant_id: UUID = Depends(get_tenant_id),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
+    limit: int = 100,
+    offset: int = 0
 ):
     repo = CustomerRepository(db, tenant_id=tenant_id)
-    return repo.get_all()
+    return repo.get_all(limit=limit, offset=offset)
 
 
 @router.get("/{client_id}", response_model=ClientResponse)
@@ -53,10 +58,10 @@ def read_customer_details(
     if not client:
         raise HTTPException(status_code=404, detail="Customer not found")
 
-    jobs = db.query(Job).filter(Job.tenant_id == tenant_id, Job.client_id == client_id).all()
+    jobs = db.query(Job).filter(Job.tenant_id == tenant_id, Job.client_id == client_id).limit(100).all()
     job_ids = [job.id for job in jobs]
-    quotes = db.query(Quote).filter(Quote.tenant_id == tenant_id, Quote.job_id.in_(job_ids)).all() if job_ids else []
-    notes = db.query(CustomerNote).filter(CustomerNote.tenant_id == tenant_id, CustomerNote.client_id == client_id).order_by(CustomerNote.created_at.desc()).all()
+    quotes = db.query(Quote).filter(Quote.tenant_id == tenant_id, Quote.job_id.in_(job_ids)).limit(100).all() if job_ids else []
+    notes = db.query(CustomerNote).filter(CustomerNote.tenant_id == tenant_id, CustomerNote.client_id == client_id).order_by(CustomerNote.created_at.desc()).limit(100).all()
 
     return {
         "id": str(client.id),
@@ -106,7 +111,7 @@ def create_customer(
     client_in: ClientCreate,
     db: Session = Depends(get_db),
     tenant_id: UUID = Depends(get_tenant_id),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_management)
 ):
     repo = CustomerRepository(db, tenant_id=tenant_id)
     new_client = Client(
@@ -125,7 +130,7 @@ def create_customer_note(
     payload: CustomerNoteCreate,
     db: Session = Depends(get_db),
     tenant_id: UUID = Depends(get_tenant_id),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_management)
 ):
     repo = CustomerRepository(db, tenant_id=tenant_id)
     client = repo.get_by_id(client_id)
@@ -155,7 +160,7 @@ def update_customer(
     client_in: ClientUpdate,
     db: Session = Depends(get_db),
     tenant_id: UUID = Depends(get_tenant_id),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_management)
 ):
     repo = CustomerRepository(db, tenant_id=tenant_id)
     client = repo.get_by_id(client_id)
@@ -176,7 +181,7 @@ def delete_customer(
     client_id: UUID,
     db: Session = Depends(get_db),
     tenant_id: UUID = Depends(get_tenant_id),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
     repo = CustomerRepository(db, tenant_id=tenant_id)
     client = repo.get_by_id(client_id)

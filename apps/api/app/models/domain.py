@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, ForeignKey, DateTime, Numeric, Boolean, text
+from sqlalchemy import Column, String, ForeignKey, DateTime, Numeric, Boolean, text, Integer, JSON
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import declarative_base
 import datetime
@@ -28,6 +28,9 @@ class Tenant(Base):
     default_currency = Column(String, default="USD")
     default_language = Column(String, default="en")
     timezone = Column(String, default="UTC")
+    locale = Column(String, default="en-US")
+    measurement_system = Column(String, default="Imperial")
+    time_format = Column(String, default="12h")
     date_format = Column(String, default="MM/DD/YYYY")
     number_format = Column(String, default="en-US")
     measurement_units = Column(String, default="imperial")
@@ -56,6 +59,8 @@ class User(Base):
     email_verified = Column(Boolean, default=False)
     mfa_enabled = Column(Boolean, default=False)
     mfa_secret = Column(String, nullable=True)
+    failed_login_attempts = Column(Integer, default=0)
+    locked_until = Column(DateTime(timezone=True), nullable=True)
     
     created_at = Column(DateTime(timezone=True), default=datetime.datetime.utcnow)
     deleted_at = Column(DateTime(timezone=True), nullable=True)
@@ -149,6 +154,32 @@ class Quote(Base):
     total_estimated = Column(Numeric, nullable=False)
     status = Column(String, default="draft")
     pdf_url = Column(String, nullable=True)
+    
+    # Audit & Reproducibility Snapshot Columns
+    base_currency = Column(String, nullable=True)
+    display_currency = Column(String, nullable=True)
+    exchange_rate_used = Column(Numeric, nullable=True)
+    exchange_rate_timestamp = Column(DateTime(timezone=True), nullable=True)
+    currency_snapshot = Column(JSON, nullable=True)
+    pricing_version = Column(String, nullable=True)
+    prompt_version = Column(String, nullable=True)
+    ai_confidence = Column(Numeric, nullable=True)
+    requires_human_review = Column(Boolean, default=False, nullable=False)
+    reviewed_by = Column(String, nullable=True)
+    reviewed_at = Column(DateTime(timezone=True), nullable=True)
+    is_approved = Column(Boolean, default=True, nullable=False)
+    
+    gemini_output = Column(String, nullable=True)
+    pricing_inputs = Column(JSON, nullable=True)
+    region_profile = Column(JSON, nullable=True)
+    risk_breakdown = Column(JSON, nullable=True)
+    feature_extraction = Column(JSON, nullable=True)
+    labor_breakdown = Column(JSON, nullable=True)
+    equipment_breakdown = Column(JSON, nullable=True)
+    travel_breakdown = Column(JSON, nullable=True)
+    insurance_breakdown = Column(JSON, nullable=True)
+    final_quote = Column(JSON, nullable=True)
+    
     created_at = Column(DateTime(timezone=True), default=datetime.datetime.utcnow)
     updated_at = Column(DateTime(timezone=True), default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
 
@@ -209,3 +240,17 @@ class WebhookEndpoint(Base):
     events = Column(JSONB, nullable=False)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), default=datetime.datetime.utcnow)
+
+class PasswordHistory(Base):
+    __tablename__ = "password_histories"
+    id = Column(UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()"))
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
+    hashed_password = Column(String, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=datetime.datetime.utcnow)
+
+class ProcessedWebhookEvent(Base):
+    __tablename__ = "processed_webhook_events"
+    id = Column(UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()"))
+    event_id = Column(String, nullable=False, unique=True, index=True)
+    event_type = Column(String, nullable=False)
+    processed_at = Column(DateTime(timezone=True), default=datetime.datetime.utcnow)

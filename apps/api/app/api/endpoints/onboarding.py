@@ -54,6 +54,9 @@ def get_onboarding_state(
         "timezone": tenant.timezone,
         "date_format": tenant.date_format,
         "measurement_units": tenant.measurement_units,
+        "locale": tenant.locale,
+        "measurement_system": tenant.measurement_system,
+        "time_format": tenant.time_format,
         "crew_size": tenant.crew_size,
         "typical_jobs": tenant.typical_jobs,
         "working_hours": tenant.working_hours,
@@ -104,6 +107,9 @@ def complete_onboarding(
     tenant.timezone = payload.timezone
     tenant.date_format = payload.date_format
     tenant.measurement_units = payload.measurement_units
+    tenant.locale = payload.locale
+    tenant.measurement_system = payload.measurement_system
+    tenant.time_format = payload.time_format
     tenant.crew_size = payload.crew_size
     tenant.typical_jobs = payload.typical_jobs
     tenant.working_hours = payload.working_hours
@@ -134,6 +140,9 @@ def complete_onboarding(
         "timezone": tenant.timezone,
         "date_format": tenant.date_format,
         "measurement_units": tenant.measurement_units,
+        "locale": tenant.locale,
+        "measurement_system": tenant.measurement_system,
+        "time_format": tenant.time_format,
         "crew_size": tenant.crew_size,
         "typical_jobs": tenant.typical_jobs,
         "working_hours": tenant.working_hours,

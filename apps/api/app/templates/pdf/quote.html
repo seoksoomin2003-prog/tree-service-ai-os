@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html>
+<html {% if locale == 'ar-SA' %}dir="rtl"{% endif %}>
 <head>
     <meta charset="utf-8">
-    <title>Quote</title>
+    <title>{{ t.title }}</title>
 </head>
 <body>
     <div class="header">
@@ -12,15 +12,15 @@
             {% if tenant.email %}<div>{{ tenant.email }}</div>{% endif %}
             {% if tenant.phone %}<div>{{ tenant.phone }}</div>{% endif %}
         </div>
-        <div style="text-align: right;">
-            <div class="title">QUOTE</div>
-            <div>Date: {{ generated_at }}</div>
-            <div>Quote #: Q-{{ quote.id|string|truncate(8, True, '') }}</div>
+        <div style="text-align: end;">
+            <div class="title">{{ t.title }}</div>
+            <div>{{ t.date }}: {{ generated_at }}</div>
+            <div>{{ t.quote_no }} Q-{{ quote.id|string|truncate(8, True, '') }}</div>
         </div>
     </div>
 
     <div style="margin-bottom: 2rem;">
-        <h3 style="color: #64748b; font-size: 10pt; text-transform: uppercase;">Prepared For:</h3>
+        <h3 style="color: #64748b; font-size: 10pt; text-transform: uppercase;">{{ t.prepared_for }}</h3>
         <div style="font-weight: bold; font-size: 12pt;">{{ customer.name }}</div>
         {% if customer.address %}<div>{{ customer.address }}</div>{% endif %}
         {% if customer.email %}<div>{{ customer.email }}</div>{% endif %}
@@ -30,31 +30,31 @@
     <table class="table">
         <thead>
             <tr>
-                <th>Description</th>
-                <th style="text-align: right;">Amount</th>
+                <th>{{ t.description }}</th>
+                <th style="text-align: end;">{{ t.amount }}</th>
             </tr>
         </thead>
         <tbody>
             <tr>
-                <td>Base Services Cost</td>
-                <td style="text-align: right;">${{ "%.2f"|format(quote.base_cost) }}</td>
+                <td>{{ t.base_cost_label }}</td>
+                <td style="text-align: end;">{{ base_cost }}</td>
             </tr>
             {% if quote.hazard_premium > 0 %}
             <tr>
-                <td>Hazard / Risk Premium (AI Assessed)</td>
-                <td style="text-align: right;">${{ "%.2f"|format(quote.hazard_premium) }}</td>
+                <td>{{ t.hazard_premium_label }}</td>
+                <td style="text-align: end;">{{ hazard_premium }}</td>
             </tr>
             {% endif %}
         </tbody>
     </table>
 
     <div class="total-section">
-        <div style="margin-bottom: 0.5rem; color: #64748b; font-size: 10pt; text-transform: uppercase;">Total Estimated Cost</div>
-        <div class="total-amount">${{ "%.2f"|format(quote.total_estimated) }}</div>
+        <div style="margin-bottom: 0.5rem; color: #64748b; font-size: 10pt; text-transform: uppercase;">{{ t.total_cost_label }}</div>
+        <div class="total-amount">{{ total_estimated }}</div>
     </div>
 
     <div class="footer-note">
-        This quote is valid for 30 days. Thank you for choosing {{ tenant.name }} for your tree service needs.
+        {{ t.footer.format(company=tenant.name) }}
     </div>
 </body>
 </html>
