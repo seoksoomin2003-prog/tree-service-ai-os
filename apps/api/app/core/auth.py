@@ -5,7 +5,7 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 from app.core import security
 from app.core.config import settings
-from app.db.session import get_db
+from app.db.session import get_db, set_tenant_context, system_scope
 from app.models.domain import User, UserSession, Tenant
 from uuid import UUID
 import datetime
@@ -75,40 +75,42 @@ def get_current_user(
             detail="Could not validate credentials",
         )
 
-    user = db.query(User).filter(User.id == UUID(user_id), User.deleted_at.is_(None)).first()
-    if not user:
-        raise HTTPException(status_code=401, detail="User not found or credentials invalid")
+    # Who the caller is has to be established before any tenant scope exists.
+    with system_scope(db):
+        user = db.query(User).filter(User.id == UUID(user_id), User.deleted_at.is_(None)).first()
+        if not user:
+            raise HTTPException(status_code=401, detail="User not found or credentials invalid")
         
-    if not user.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="User account is inactive"
-        )
+        if not user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="User account is inactive"
+            )
         
-    # Validate session revocation if session_id is embedded in the token
-    session_obj = None
-    if session_id:
-        try:
-            session_uuid = UUID(str(session_id))
-            session_obj = db.query(UserSession).filter(UserSession.id == session_uuid).first()
-            now = datetime.datetime.now(datetime.timezone.utc)
-            if not session_obj or not session_obj.is_active or session_obj.expires_at < now:
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Session has been revoked or expired",
-                    headers={"WWW-Authenticate": "Bearer"},
-                )
-        except (ValueError, TypeError):
-            # If session_id is not a valid UUID format, skip UserSession lookup gracefully
-            pass
+        # Validate session revocation if session_id is embedded in the token
+        session_obj = None
+        if session_id:
+            try:
+                session_uuid = UUID(str(session_id))
+                session_obj = db.query(UserSession).filter(UserSession.id == session_uuid).first()
+                now = datetime.datetime.now(datetime.timezone.utc)
+                if not session_obj or not session_obj.is_active or session_obj.expires_at < now:
+                    raise HTTPException(
+                        status_code=status.HTTP_401_UNAUTHORIZED,
+                        detail="Session has been revoked or expired",
+                        headers={"WWW-Authenticate": "Bearer"},
+                    )
+            except (ValueError, TypeError):
+                # If session_id is not a valid UUID format, skip UserSession lookup gracefully
+                pass
 
-    # Database relationship validation: User -> Tenant -> Workspace
-    tenant = db.query(Tenant).filter(Tenant.id == user.tenant_id, Tenant.deleted_at.is_(None)).first()
-    if not tenant:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Tenant associated with user does not exist or has been deleted"
-        )
+        # Database relationship validation: User -> Tenant -> Workspace
+        tenant = db.query(Tenant).filter(Tenant.id == user.tenant_id, Tenant.deleted_at.is_(None)).first()
+        if not tenant:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Tenant associated with user does not exist or has been deleted"
+            )
 
     if str(user.tenant_id) != str(tenant_id):
         raise HTTPException(
@@ -122,6 +124,9 @@ def get_current_user(
     request.state.current_workspace = tenant
     request.state.authenticated_session = session_obj
     request.state.tenant_id = tenant.id
+
+    # From here on the database itself only shows this tenant's rows.
+    set_tenant_context(db, tenant.id)
 
     return user
 

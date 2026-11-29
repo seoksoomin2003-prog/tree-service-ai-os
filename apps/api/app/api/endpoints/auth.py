@@ -12,7 +12,7 @@ from io import BytesIO
 from typing import Optional, List
 import secrets
 
-from app.db.session import get_db
+from app.db.session import get_db, get_system_db
 from app.models.domain import User, Tenant, AuthToken, BackupCode, UserSession, AuditLog, PasswordHistory
 from app.core import security
 from app.core.config import settings
@@ -149,7 +149,7 @@ def register_tenant(
     req: RegisterRequest,
     request: Request,
     background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_system_db)
 ):
     import logging
     logger = logging.getLogger("arborai.auth")
@@ -284,7 +284,7 @@ def register_tenant(
 def login_for_access_token(
     response: Response,
     request: Request,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_system_db),
     form_data: OAuth2PasswordRequestForm = Depends()
 ):
     user = db.query(User).filter(User.email == form_data.username).first()
@@ -390,7 +390,7 @@ def verify_mfa_login(
     req: MFALoginRequest,
     response: Response,
     request: Request,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_system_db)
 ):
     import jwt
     try:
@@ -500,7 +500,7 @@ def verify_mfa_login(
 def refresh_token(
     response: Response,
     request: Request,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_system_db)
 ):
     refresh_token = request.cookies.get("refresh_token")
     if not refresh_token:
@@ -581,7 +581,7 @@ def refresh_token(
 def logout(
     response: Response,
     request: Request,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_system_db)
 ):
     access_token = request.cookies.get("access_token")
     if not access_token:
@@ -628,7 +628,7 @@ def forgot_password(
     req: ForgotPasswordRequest,
     request: Request,
     background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_system_db)
 ):
     user = db.query(User).filter(User.email == req.email).first()
     if user:
@@ -650,7 +650,7 @@ def forgot_password(
 def reset_password(
     req: ResetPasswordRequest,
     request: Request,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_system_db)
 ):
     auth_token = db.query(AuthToken).filter(
         AuthToken.token == req.token,
@@ -688,7 +688,7 @@ def verify_email(
     token: str,
     response: Response,
     request: Request,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_system_db)
 ):
     auth_token = db.query(AuthToken).filter(
         AuthToken.token == token,

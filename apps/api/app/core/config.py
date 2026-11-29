@@ -8,7 +8,12 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "production"
     SECRET_KEY: str = "supersecretkeychangeinproduction"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 8
+    # Runtime connection. Use a role that is NOT a superuser and has no BYPASSRLS,
+    # otherwise PostgreSQL ignores the tenant isolation policies.
     DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/arborai"
+    # Schema owner connection for migrations and startup schema maintenance.
+    # When set, the runtime role in DATABASE_URL is created/updated from it at startup.
+    MIGRATION_DATABASE_URL: Optional[str] = None
     STRIPE_API_KEY: Optional[str] = None
     STRIPE_WEBHOOK_SECRET: Optional[str] = None
     STRIPE_PRICE_STARTER: Optional[str] = None

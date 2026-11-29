@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Request, Header, HTTPException, Depends
 from sqlalchemy.orm import Session
-from app.db.session import get_db
+from app.db.session import get_db, get_system_db
 from app.core.config import settings
 from app.middleware.tenant import get_tenant_id
 from app.core.auth import get_current_user
@@ -103,7 +103,7 @@ def cancel_subscription(
 async def stripe_webhook(
     request: Request,
     stripe_signature: Optional[str] = Header(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_system_db)
 ):
     if not stripe_signature:
         raise HTTPException(status_code=400, detail="Missing stripe signature")
@@ -125,7 +125,7 @@ async def stripe_webhook(
 def get_pricing_plans(
     request: Request,
     locale: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_system_db)
 ):
     from app.core.pricing import BASE_USD_PRICES, resolve_currency_from_locale, format_currency_python, get_localized_period, get_converted_price
     from app.models.domain import Tenant

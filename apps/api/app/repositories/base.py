@@ -3,6 +3,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from uuid import UUID
 
+from app.db.session import set_tenant_context
+
 T = TypeVar('T')
 
 class BaseRepository(Generic[T]):
@@ -11,8 +13,8 @@ class BaseRepository(Generic[T]):
         self.db = db
         self.tenant_id = tenant_id
         if tenant_id:
-            # Inject session tenant variable to satisfy DB Row-Level Security
-            self.db.execute(text("SET LOCAL app.current_tenant_id = :tenant_id"), {"tenant_id": str(tenant_id)})
+            # Tell the database which tenant this session works for (row-level security).
+            set_tenant_context(self.db, tenant_id)
 
     def get_all(self, limit: int = 100, offset: int = 0) -> List[T]:
         if limit > 100 or limit <= 0:

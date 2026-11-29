@@ -70,7 +70,8 @@ def test_health_and_readiness():
 
     res = client.get("/ready")
     assert res.status_code == 200
-    assert res.json() == {"status": "ready"}
+    assert res.json()["status"] == "ready"
+    assert isinstance(res.json()["rls_enforced"], bool)
 
 def test_metrics_telemetry():
     res = client.get("/api/v1/metrics")

@@ -1,6 +1,13 @@
-from sqlalchemy import text
+import logging
 
-from app.db.session import engine
+from sqlalchemy import text
+from sqlalchemy.exc import ProgrammingError
+
+from app.core.config import settings
+from app.db import rls
+from app.db.session import engine, migration_engine
+
+logger = logging.getLogger("app.rls")
 
 
 def ensure_runtime_schema() -> None:
@@ -26,25 +33,29 @@ def ensure_runtime_schema() -> None:
             hashed_password VARCHAR NOT NULL,
             created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         )
-        """,
-        "ALTER TABLE user_sessions ENABLE ROW LEVEL SECURITY",
-        "DROP POLICY IF EXISTS user_session_tenant_isolation ON user_sessions",
-        """
-        CREATE POLICY user_session_tenant_isolation ON user_sessions
-        FOR ALL USING (
-            user_id IN (SELECT id FROM users WHERE tenant_id = get_current_tenant_id())
-        )
-        """,
-        "ALTER TABLE password_histories ENABLE ROW LEVEL SECURITY",
-        "DROP POLICY IF EXISTS password_history_tenant_isolation ON password_histories",
-        """
-        CREATE POLICY password_history_tenant_isolation ON password_histories
-        FOR ALL USING (
-            user_id IN (SELECT id FROM users WHERE tenant_id = get_current_tenant_id())
-        )
         """
     ]
 
-    with engine.begin() as connection:
-        for statement in statements:
-            connection.execute(text(statement))
+    try:
+        with migration_engine.begin() as connection:
+            connection.execute(text("SELECT set_config('app.rls_bypass', 'on', true)"))
+            for statement in statements:
+                connection.execute(text(statement))
+            rls.provision_app_role(connection, settings.DATABASE_URL)
+            rls.apply_policies(connection)
+    except ProgrammingError as exc:
+        # The runtime role cannot change the schema, and should not be able to.
+        # Without MIGRATION_DATABASE_URL the schema and policies come from migrations.
+        message = str(exc).lower()
+        not_owner = "permission denied" in message or "must be owner" in message
+        if migration_engine is not engine or not not_owner:
+            raise
+        logger.warning("Skipping startup schema maintenance: the runtime role is not the schema owner.")
+
+    if not rls.rls_enforced(engine):
+        logger.error(
+            "ROW-LEVEL SECURITY IS NOT ENFORCED: the role in DATABASE_URL is a superuser or has "
+            "BYPASSRLS, or a table has no forced policy. Tenant isolation currently relies on "
+            "application filters only. Point DATABASE_URL at a restricted role and set "
+            "MIGRATION_DATABASE_URL to the owner role."
+        )

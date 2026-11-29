@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, Request
 from app.core.rate_limit import limiter
 from sqlalchemy.orm import Session
-from app.db.session import get_db
+from app.db.session import get_db, get_system_db, system_scope
 from app.middleware.tenant import get_tenant_id
 from app.core.auth import RoleChecker, get_current_user
 from app.models.domain import User, AuditLog, Tenant
@@ -86,9 +86,10 @@ def update_current_user_profile(
             raise HTTPException(status_code=400, detail="Invalid email address")
         # Login looks accounts up by email across every workspace, so an address
         # can belong to one account only.
-        taken = db.query(User).filter(
-            func.lower(User.email) == new_email.lower(), User.id != current_user.id
-        ).first()
+        with system_scope(db):
+            taken = db.query(User).filter(
+                func.lower(User.email) == new_email.lower(), User.id != current_user.id
+            ).first()
         if taken:
             raise HTTPException(status_code=400, detail="Email is already in use")
         current_user.email = new_email
@@ -210,7 +211,9 @@ def invite_user(
     tenant_id: UUID = Depends(get_tenant_id),
     current_user: User = Depends(require_admin)
 ):
-    existing = db.query(User).filter(User.email == req.email).first()
+    # An email identifies one account across all workspaces.
+    with system_scope(db):
+        existing = db.query(User).filter(User.email == req.email).first()
     if existing:
         raise HTTPException(status_code=400, detail="Email already exists in system.")
 
@@ -258,7 +261,7 @@ def invite_user(
 def accept_invite(
     req: AcceptInviteRequest,
     request: Request,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_system_db)
 ):
     try:
         payload = jwt.decode(req.token, settings.SECRET_KEY, algorithms=[security.ALGORITHM])

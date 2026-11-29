@@ -9,7 +9,7 @@ from app.core.regional import (
     SUPPORTED_LANGUAGES,
     SUPPORTED_TIMEZONES,
 )
-from app.db.session import get_db
+from app.db.session import get_db, system_scope
 from app.models.domain import Tenant, User
 from app.schemas.domain import OnboardingStateResponse, OnboardingUpdateRequest
 from app.services.storage import StorageService
@@ -79,11 +79,13 @@ def complete_onboarding(
     if not tenant:
         raise HTTPException(status_code=404, detail="Tenant not found")
 
-    existing_user = db.query(User).filter(User.email == payload.business_email, User.id != current_user.id).first()
+    # Emails and subdomains are unique across all workspaces.
+    with system_scope(db):
+        existing_user = db.query(User).filter(User.email == payload.business_email, User.id != current_user.id).first()
+        existing_subdomain = db.query(Tenant).filter(Tenant.subdomain == payload.subdomain, Tenant.id != tenant.id).first()
     if existing_user:
         raise HTTPException(status_code=400, detail="Business email is already in use")
-        
-    existing_subdomain = db.query(Tenant).filter(Tenant.subdomain == payload.subdomain, Tenant.id != tenant.id).first()
+
     if existing_subdomain:
         raise HTTPException(status_code=400, detail="Workspace URL is already taken")
 

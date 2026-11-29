@@ -2,7 +2,8 @@ import sentry_sdk
 from fastapi import FastAPI, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import text
-from app.db.session import get_db
+from app.db.session import get_db, engine
+from app.db.rls import rls_enforced
 from app.db.runtime_schema import ensure_runtime_schema
 from app.core.logging import setup_logging
 from fastapi.middleware.cors import CORSMiddleware
@@ -144,6 +145,6 @@ def health_check():
 def ready_check(db: Session = Depends(get_db)):
     try:
         db.execute(text("SELECT 1"))
-        return {"status": "ready"}
+        return {"status": "ready", "rls_enforced": rls_enforced(engine)}
     except Exception as e:
         return {"status": "error", "detail": str(e)}

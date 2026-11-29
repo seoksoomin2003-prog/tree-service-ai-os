@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from app.db.session import get_db
+from app.db.session import get_db, system_scope
 from app.models.domain import User, UserSession, APIKey
 from app.core.auth import get_current_user, RoleChecker
 from app.core.config import settings
@@ -44,8 +44,9 @@ def revoke_all_sessions(
 ):
     try:
         # Set is_active = False for all sessions
-        db.query(UserSession).update({"is_active": False})
-        db.commit()
+        with system_scope(db):
+            db.query(UserSession).update({"is_active": False})
+            db.commit()
         return {"status": "success", "message": "All user sessions have been revoked."}
     except Exception as e:
         db.rollback()
@@ -58,8 +59,9 @@ def revoke_all_apikeys(
 ):
     try:
         # Delete or disable all API keys
-        db.query(APIKey).update({"is_active": False})
-        db.commit()
+        with system_scope(db):
+            db.query(APIKey).update({"is_active": False})
+            db.commit()
         return {"status": "success", "message": "All API keys have been revoked."}
     except Exception as e:
         db.rollback()

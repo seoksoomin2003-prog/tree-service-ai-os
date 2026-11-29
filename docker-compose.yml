@@ -20,7 +20,10 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql://postgres:postgrespassword@db:5432/arborai
+      # Runtime role: restricted, so PostgreSQL row-level security applies to it.
+      # It is created from the owner connection below when the API starts.
+      DATABASE_URL: postgresql://arborai_app:arborai_app_password@db:5432/arborai
+      MIGRATION_DATABASE_URL: postgresql://postgres:postgrespassword@db:5432/arborai
     ports:
       - "4000:4000"
     read_only: true
