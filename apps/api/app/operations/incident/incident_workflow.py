@@ -7,7 +7,22 @@ from app.core.config import settings
 import secrets
 
 router = APIRouter()
-require_admin = RoleChecker(["Owner", "Admin"])
+
+
+def require_admin(current_user: User = Depends(RoleChecker(["Owner", "Admin"]))) -> User:
+    """Platform operators only.
+
+    Every action in this module (maintenance mode, revoking all sessions and API
+    keys, rotating the signing key) hits all tenants at once, so being the
+    Owner or Admin of one workspace is not enough.
+    """
+    operators = {email.lower() for email in settings.PLATFORM_ADMIN_EMAILS}
+    if (current_user.email or "").lower() not in operators or not current_user.email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Platform operator access required.",
+        )
+    return current_user
 
 # Global memory state for Maintenance Mode
 MAINTENANCE_MODE = False

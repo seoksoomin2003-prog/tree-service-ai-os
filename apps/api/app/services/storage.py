@@ -34,6 +34,17 @@ class StorageService:
         
         return bucket_path
 
+    @staticmethod
+    def is_external_reference(value: str) -> bool:
+        return value.startswith(("http://", "https://", "data:"))
+
+    @staticmethod
+    def owned_by_tenant(bucket_path: str, tenant_id) -> bool:
+        """Uploads live under "<tenant_id>/<file>"; anything else is not this tenant's."""
+        prefix = f"{tenant_id}/"
+        rest = bucket_path[len(prefix):]
+        return bucket_path.startswith(prefix) and bool(rest) and "/" not in rest and ".." not in rest
+
     def delete_file(self, bucket_path: str):
         res = self.supabase.storage.from_(self.bucket_name).remove([bucket_path])
         return res

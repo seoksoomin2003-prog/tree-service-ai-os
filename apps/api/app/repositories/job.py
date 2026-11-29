@@ -9,6 +9,8 @@ class JobRepository(BaseRepository[Job]):
 
     def get_jobs_by_client(self, client_id: UUID):
         query = self.db.query(self.model).filter(self.model.client_id == client_id)
+        if self.tenant_id:
+            query = query.filter(self.model.tenant_id == self.tenant_id)
         if hasattr(self.model, 'deleted_at'):
             query = query.filter(self.model.deleted_at == None)
         return query.all()

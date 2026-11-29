@@ -5,6 +5,20 @@ import bcrypt
 from app.core.config import settings
 
 ALGORITHM = "HS256"
+ACCESS_TOKEN_TYPE = "access"
+
+
+def decode_access_token(token: str) -> dict:
+    """Decode a JWT and accept it only if it was issued as an access token.
+
+    MFA challenge tokens and invitation tokens are signed with the same key and
+    also carry a user id in `sub`, so the signature alone must never be enough
+    to authenticate a request.
+    """
+    payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[ALGORITHM])
+    if payload.get("type") != ACCESS_TOKEN_TYPE:
+        raise jwt.InvalidTokenError("Not an access token")
+    return payload
 
 import re
 
@@ -20,7 +34,7 @@ def create_access_token(
         # access token expires in 15 minutes as per requirement
         expire = datetime.now(timezone.utc) + timedelta(minutes=15)
         
-    to_encode = {"exp": expire, "sub": str(subject)}
+    to_encode = {"exp": expire, "sub": str(subject), "type": ACCESS_TOKEN_TYPE}
     if tenant_id:
         to_encode["tenant_id"] = str(tenant_id)
     if session_id:

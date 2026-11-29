@@ -4,7 +4,7 @@ from uuid import UUID
 import jwt
 
 from app.core.config import settings
-from app.core.security import ALGORITHM
+from app.core.security import ALGORITHM, decode_access_token
 from app.db.session import SessionLocal
 from app.models.domain import Tenant
 
@@ -40,7 +40,7 @@ def get_tenant_id(
 
     if token:
         try:
-            payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[ALGORITHM])
+            payload = decode_access_token(token)
             tenant_id_str = payload.get("tenant_id")
             request.state.jwt_payload = payload
         except jwt.PyJWTError:
@@ -76,7 +76,7 @@ def get_tenant_id(
         finally:
             db.close()
 
-    if not tenant_id_str:
+    if not tenant_id_str and settings.ENVIRONMENT in ("development", "test"):
         # Fallback to default 'apex' tenant in development if exists
         db = SessionLocal()
         try:

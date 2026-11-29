@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.core.auth import get_current_user
+from app.core.auth import get_current_user, RoleChecker
+from app.api.endpoints.company import _resolve_logo_url, validate_logo_reference
 from app.core.regional import (
     COUNTRY_DEFAULTS,
     SUPPORTED_CURRENCIES,
@@ -17,15 +18,8 @@ router = APIRouter()
 storage_service = StorageService()
 
 
-def _resolve_logo_url(logo_value: str | None) -> str | None:
-    if not logo_value:
-        return None
-    if logo_value.startswith("http://") or logo_value.startswith("https://") or logo_value.startswith("data:"):
-        return logo_value
-    try:
-        return storage_service.get_signed_url(logo_value)
-    except Exception:
-        return logo_value
+# Workspace settings are changed by the people who administer the workspace.
+require_admin = RoleChecker(["Owner", "Admin"])
 
 
 @router.get("/", response_model=OnboardingStateResponse)
@@ -42,7 +36,7 @@ def get_onboarding_state(
         "owner_name": current_user.name,
         "business_email": current_user.email,
         "subdomain": tenant.subdomain,
-        "logo_url": _resolve_logo_url(tenant.logo_url),
+        "logo_url": _resolve_logo_url(tenant.logo_url, tenant.id),
         "logo_path": tenant.logo_url,
         "address": tenant.address,
         "phone": tenant.phone,
@@ -69,8 +63,9 @@ def get_onboarding_state(
 def complete_onboarding(
     payload: OnboardingUpdateRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
+    validate_logo_reference(payload.logo_url, current_user.tenant_id)
     if payload.country not in COUNTRY_DEFAULTS:
         raise HTTPException(status_code=400, detail="Unsupported country")
     if payload.language not in SUPPORTED_LANGUAGES:
@@ -128,7 +123,7 @@ def complete_onboarding(
         "owner_name": current_user.name,
         "business_email": current_user.email,
         "subdomain": tenant.subdomain,
-        "logo_url": _resolve_logo_url(tenant.logo_url),
+        "logo_url": _resolve_logo_url(tenant.logo_url, tenant.id),
         "logo_path": tenant.logo_url,
         "address": tenant.address,
         "phone": tenant.phone,

@@ -58,9 +58,7 @@ def get_current_user(
     payload = getattr(request.state, "jwt_payload", None)
     if not payload:
         try:
-            payload = jwt.decode(
-                token, settings.SECRET_KEY, algorithms=[security.ALGORITHM]
-            )
+            payload = security.decode_access_token(token)
             request.state.jwt_payload = payload
         except (jwt.PyJWTError, ValidationError):
             raise HTTPException(

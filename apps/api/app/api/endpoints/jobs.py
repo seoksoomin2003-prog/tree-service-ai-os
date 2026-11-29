@@ -14,6 +14,14 @@ from pydantic import BaseModel
 
 router = APIRouter()
 
+
+def require_tenant_client(db: Session, tenant_id: UUID, client_id: UUID) -> Client:
+    """A job may only reference a customer of the same workspace."""
+    client = db.query(Client).filter(Client.id == client_id, Client.tenant_id == tenant_id).first()
+    if not client:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    return client
+
 # Enforce manager or admin roles for creating dispatches
 require_management = RoleChecker(["Owner", "Admin", "Manager"])
 
@@ -56,6 +64,9 @@ def launch_ai_job(
     tenant_id: UUID = Depends(get_tenant_id),
     current_user: User = Depends(get_current_user)
 ):
+    if payload.client_id:
+        require_tenant_client(db, tenant_id, payload.client_id)
+
     try:
         client_id = payload.client_id
         if not client_id:
@@ -175,6 +186,7 @@ def create_job(
     tenant_id: UUID = Depends(get_tenant_id),
     current_user: User = Depends(require_management)
 ):
+    require_tenant_client(db, tenant_id, job_in.client_id)
     repo = JobRepository(db, tenant_id=tenant_id)
     job = Job(
         tenant_id=tenant_id,

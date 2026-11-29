@@ -7,6 +7,7 @@ from app.main import app
 from app.models.domain import Tenant, User, UserSession, APIKey, Job, Client
 from app.db.session import SessionLocal
 from app.core import security
+from app.core.config import settings
 from uuid import uuid4
 
 client = TestClient(app)
@@ -44,11 +45,14 @@ def ops_setup():
         email="ops-admin@example.com",
         hashed_password=security.get_password_hash("StrongPassword!123"),
         role="Admin",
-        is_active=True
+        is_active=True,
+        email_verified=True
     )
     db.add(admin)
     db.commit()
     db.refresh(admin)
+    # The incident API is limited to platform operators.
+    settings.PLATFORM_ADMIN_EMAILS = ["ops-admin@example.com"]
 
     admin_token = security.create_access_token(subject=admin.id, tenant_id=str(tenant.id))
     db.close()

@@ -48,6 +48,10 @@ def create_quote(
     tenant_id: UUID = Depends(get_tenant_id),
     current_user: User = Depends(require_management)
 ):
+    # A quote may only be attached to a job of the same workspace.
+    if not JobRepository(db, tenant_id=tenant_id).get_by_id(quote_in.job_id):
+        raise HTTPException(status_code=404, detail="Job not found")
+
     repo = QuoteRepository(db, tenant_id=tenant_id)
     quote = Quote(
         tenant_id=tenant_id,
@@ -151,7 +155,7 @@ def generate_quote_pdf(
 
     tenant = db.query(Tenant).filter(Tenant.id == tenant_id).first()
     job = JobRepository(db, tenant_id=tenant_id).get_by_id(quote.job_id)
-    customer = db.query(Client).filter(Client.id == job.client_id).first() if job else None
+    customer = db.query(Client).filter(Client.id == job.client_id, Client.tenant_id == tenant_id).first() if job else None
 
     quote_data = {
         "id": quote.id,

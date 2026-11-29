@@ -122,6 +122,27 @@ def add_to_password_history(db: Session, user_id: UUID, hashed_password: str) ->
     db.add(hist)
     db.commit()
 
+def issue_mfa_challenge(db: Session, user: User, request: Request) -> dict:
+    """Return the response that sends an MFA-enabled user to the code step.
+
+    The token it carries is only valid at /login/mfa; it is not an access token.
+    """
+    expire = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=5)
+    mfa_token = jwt.encode(
+        {"sub": str(user.id), "type": "mfa_challenge", "exp": expire, "tenant_id": str(user.tenant_id)},
+        settings.SECRET_KEY,
+        algorithm=security.ALGORITHM,
+    )
+    log_security_event(db, user.tenant_id, user.id, "MFA_CHALLENGE_PRESENTED", "users", {}, request)
+    return {
+        "status": "mfa_required",
+        "mfa_token": mfa_token,
+        "access_token": "",
+        "token_type": "bearer",
+        "tenant_id": user.tenant_id,
+    }
+
+
 @router.post("/register", response_model=Token, status_code=status.HTTP_201_CREATED)
 @limiter.limit("5/minute")
 def register_tenant(
@@ -310,28 +331,15 @@ def login_for_access_token(
             detail="Your account is not active. Please check your email to verify your address.",
         )
         
+    if user.mfa_enabled:
+        # The failure counter is shared with the MFA step and is cleared only once
+        # the code is accepted. Clearing it here would let someone who knows the
+        # password reset it between guesses and try codes without ever locking out.
+        return issue_mfa_challenge(db, user, request)
+
     user.failed_login_attempts = 0
     user.locked_until = None
     db.commit()
-    
-    if user.mfa_enabled:
-        import jwt
-        mfa_expire = now + datetime.timedelta(minutes=5)
-        mfa_payload = {
-            "sub": str(user.id),
-            "type": "mfa_challenge",
-            "exp": mfa_expire,
-            "tenant_id": str(user.tenant_id)
-        }
-        mfa_token = jwt.encode(mfa_payload, settings.SECRET_KEY, algorithm=security.ALGORITHM)
-        log_security_event(db, user.tenant_id, user.id, "MFA_CHALLENGE_PRESENTED", "users", {}, request)
-        return {
-            "status": "mfa_required",
-            "mfa_token": mfa_token,
-            "access_token": "",
-            "token_type": "bearer",
-            "tenant_id": user.tenant_id
-        }
         
     # Create session
     refresh_token = secrets.token_hex(32)
@@ -584,7 +592,7 @@ def logout(
     session_id = None
     if access_token:
         try:
-            payload = jwt.decode(access_token, settings.SECRET_KEY, algorithms=[security.ALGORITHM])
+            payload = security.decode_access_token(access_token)
             session_id = payload.get("session_id")
         except Exception:
             pass
@@ -700,7 +708,12 @@ def verify_email(
     user.is_active = True
     auth_token.used = True
     db.commit()
-    
+
+    if user.mfa_enabled:
+        # An emailed link proves control of the mailbox, not the second factor.
+        log_security_event(db, user.tenant_id, user.id, "EMAIL_VERIFIED", "users", {"mfa_pending": True}, request)
+        return issue_mfa_challenge(db, user, request)
+
     refresh_token = secrets.token_hex(32)
     now = datetime.datetime.now(datetime.timezone.utc)
     session = UserSession(
@@ -777,6 +790,8 @@ def verify_mfa(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    if current_user.mfa_enabled:
+        raise HTTPException(status_code=400, detail="MFA is already enabled")
     if not current_user.mfa_secret:
         raise HTTPException(status_code=400, detail="MFA setup not initiated")
         

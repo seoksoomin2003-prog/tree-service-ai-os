@@ -8,7 +8,8 @@ from app.models.domain import User, AuditLog, Tenant
 from app.core import security
 from uuid import UUID
 import datetime
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, TypeAdapter
+from sqlalchemy import func
 import jwt
 from app.core.config import settings
 from app.services.email import email_service
@@ -78,8 +79,20 @@ def update_current_user_profile(
 ):
     if "name" in data:
         current_user.name = data["name"]
-    if "email" in data:
-        current_user.email = data["email"]
+    if "email" in data and data["email"] != current_user.email:
+        try:
+            new_email = TypeAdapter(EmailStr).validate_python(data["email"])
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid email address")
+        # Login looks accounts up by email across every workspace, so an address
+        # can belong to one account only.
+        taken = db.query(User).filter(
+            func.lower(User.email) == new_email.lower(), User.id != current_user.id
+        ).first()
+        if taken:
+            raise HTTPException(status_code=400, detail="Email is already in use")
+        current_user.email = new_email
+        current_user.email_verified = False
     if "avatar_url" in data:
         current_user.avatar_url = data["avatar_url"]
 

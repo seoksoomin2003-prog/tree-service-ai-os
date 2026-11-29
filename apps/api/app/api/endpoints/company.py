@@ -34,16 +34,25 @@ class CompanyUpdate(BaseModel):
     measurement_system: Optional[str] = None
     time_format: Optional[str] = None
 
-@router.get("/")
-def _resolve_logo_url(logo_value: Optional[str]) -> Optional[str]:
+def _resolve_logo_url(logo_value: Optional[str], tenant_id) -> Optional[str]:
     if not logo_value:
         return None
-    if logo_value.startswith("http://") or logo_value.startswith("https://") or logo_value.startswith("data:"):
+    if StorageService.is_external_reference(logo_value):
         return logo_value
+    # Never sign a path outside this tenant's own storage folder.
+    if not StorageService.owned_by_tenant(logo_value, tenant_id):
+        return None
     try:
         return storage_service.get_signed_url(logo_value)
     except Exception:
-        return logo_value
+        return None
+
+
+def validate_logo_reference(logo_value: Optional[str], tenant_id) -> None:
+    if not logo_value or StorageService.is_external_reference(logo_value):
+        return
+    if not StorageService.owned_by_tenant(logo_value, tenant_id):
+        raise HTTPException(status_code=400, detail="Logo must be a file uploaded by this workspace.")
 
 
 @router.get("/", response_model=CompanyResponse)
@@ -57,7 +66,7 @@ def get_company(
     return {
         "id": str(tenant.id),
         "name": tenant.name,
-        "logo_url": _resolve_logo_url(tenant.logo_url),
+        "logo_url": _resolve_logo_url(tenant.logo_url, tenant.id),
         "logo_path": tenant.logo_url,
         "address": tenant.address,
         "phone": tenant.phone,
@@ -89,6 +98,7 @@ def update_company(
         raise HTTPException(status_code=404, detail="Company not found")
     
     update_data = data.model_dump(exclude_unset=True)
+    validate_logo_reference(update_data.get("logo_url"), tenant.id)
     if "country" in update_data:
         country = update_data["country"]
         if country not in COUNTRY_DEFAULTS:

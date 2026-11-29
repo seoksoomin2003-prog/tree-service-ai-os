@@ -32,6 +32,11 @@ class Settings(BaseSettings):
 
     GEMINI_API_KEY: Optional[str] = None
 
+    # Emails of platform operators allowed to use the incident-response API
+    # (/incident/*), which acts on every tenant. Empty means nobody.
+    # Set as JSON, e.g. PLATFORM_ADMIN_EMAILS='["ops@example.com"]'
+    PLATFORM_ADMIN_EMAILS: list[str] = []
+
     COOKIE_SECURE: bool = False
     COOKIE_SAMESITE: str = "lax"
 
