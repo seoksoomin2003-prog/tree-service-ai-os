@@ -80,6 +80,9 @@ export interface RiskAnalysis {
   explanation: string;
   safety_recommendations: string[];
   requires_human_review: boolean;
+  // 'fallback' means the figures were generated without AI and are placeholders.
+  analysis_source?: 'gemini' | 'fallback';
+  fallback_reason?: 'no_api_key' | 'gemini_unavailable' | 'invalid_ai_output' | null;
 }
 
 export interface PhotoAsset {

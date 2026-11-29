@@ -591,6 +591,22 @@ export default function AIPage() {
           {result && (
             (() => {
               const confidence = result.ai_confidence !== undefined ? result.ai_confidence : (result.confidence || 0.92);
+              if (result.analysis_source === 'fallback') {
+                return (
+                  <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl flex items-start gap-3">
+                    <ShieldAlert className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+                    <div>
+                      <h4 className="text-sm font-bold text-red-400">Not an AI Analysis — Placeholder Estimate</h4>
+                      <p className="text-xs text-muted mt-1">
+                        {result.fallback_reason === 'no_api_key'
+                          ? 'The AI service is not configured.'
+                          : 'The AI service did not return a usable answer.'}{' '}
+                        The tree, site and crew figures below were generated without AI and do not reflect the submitted description, photos or documents. Verify every value before sending this quote.
+                      </p>
+                    </div>
+                  </div>
+                );
+              }
               if (confidence < 0.80) {
                 return (
                   <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl flex items-start gap-3">

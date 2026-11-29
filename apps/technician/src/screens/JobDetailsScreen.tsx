@@ -156,13 +156,26 @@ export default function JobDetailsScreen({ route }: Props) {
           {riskScore != null ? (
             <Text style={styles.checklistItem}>Risk score: {riskScore.toFixed(1)} / 10</Text>
           ) : null}
+          {analysis?.analysis_source === 'fallback' ? (
+            <View style={styles.fallbackBox}>
+              <Text style={styles.fallbackTitle}>Not an AI analysis</Text>
+              <Text style={styles.fallbackText}>
+                {analysis.fallback_reason === 'no_api_key'
+                  ? 'The AI service is not configured.'
+                  : 'The AI service did not respond.'}{' '}
+                These are placeholder figures, not a reading of this site. Do not rely on them.
+              </Text>
+            </View>
+          ) : null}
           {analysis ? (
             <>
               <Text style={styles.checklistItem}>
                 Crew {analysis.estimated_crew_size} · {analysis.estimated_labor_hours} h · {analysis.removal_difficulty}
               </Text>
-              {analysis.requires_human_review ? (
-                <Text style={styles.warning}>Low confidence: have a manager review this assessment.</Text>
+              {analysis.requires_human_review && analysis.analysis_source !== 'fallback' ? (
+                <Text style={styles.warning}>
+                  AI confidence {Math.round(analysis.confidence * 100)}%: have a manager review this assessment.
+                </Text>
               ) : null}
             </>
           ) : null}
@@ -242,6 +255,9 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 18, fontWeight: 'bold', color: 'white', marginBottom: 12 },
   checklistItem: { color: '#d1d5db', marginBottom: 8, fontSize: 16 },
   warning: { color: '#f59e0b', marginBottom: 8, fontSize: 14 },
+  fallbackBox: { padding: 12, marginBottom: 12, borderRadius: 8, borderWidth: 1, borderColor: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.1)' },
+  fallbackTitle: { color: '#f87171', fontWeight: 'bold', fontSize: 15, marginBottom: 4 },
+  fallbackText: { color: '#fca5a5', fontSize: 13 },
   textMuted: { color: '#6b7280', fontStyle: 'italic' },
   actions: { marginTop: 16, gap: 12 },
   btn: { padding: 16, backgroundColor: '#10b981', borderRadius: 12, alignItems: 'center' },

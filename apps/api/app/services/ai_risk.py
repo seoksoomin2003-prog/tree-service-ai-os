@@ -71,6 +71,18 @@ class AIResponseSchema(BaseModel):
     is_approved: bool = True
     gemini_output: str = ""
 
+    # "gemini" when the facts came from the model. "fallback" when they were
+    # generated without AI (see fallback_reason); such values are placeholders,
+    # not a reading of the site, and clients must label them as such.
+    analysis_source: str = "gemini"
+    fallback_reason: Optional[str] = None
+
+FALLBACK_REASONS = {
+    "no_api_key": "no Gemini API key is configured",
+    "gemini_unavailable": "the Gemini API did not return a usable answer",
+    "invalid_ai_output": "the AI answer could not be processed",
+}
+
 # Required Schema Keys for Validation
 REQUIRED_SCHEMA_KEYS = [
     "species", "estimated_height_m", "dbh_cm", "health", "lean_angle",
@@ -403,7 +415,7 @@ class AIRiskAssessmentService:
         }
 
         if not self.api_key or self.api_key == "mock_key" or "mock" in self.api_key:
-            return self._generate_dynamic_algorithmic_response(species_str, location_str, text_description, pdf_text, all_image_urls, locale)
+            return self._generate_dynamic_algorithmic_response(species_str, location_str, text_description, pdf_text, all_image_urls, locale, reason="no_api_key")
 
         # JSON VALIDATION & RETRY PIPELINE (Part 7)
         attempts = 3
@@ -447,7 +459,7 @@ class AIRiskAssessmentService:
         # If all retries failed or output is missing, apply full fallback repair
         if not parsed:
             logger.warning("Factual extraction failed all retries. Falling back to dynamic algorithmic mapping.")
-            return self._generate_dynamic_algorithmic_response(species_str, location_str, text_description, pdf_text, all_image_urls, locale)
+            return self._generate_dynamic_algorithmic_response(species_str, location_str, text_description, pdf_text, all_image_urls, locale, reason="gemini_unavailable")
 
         try:
             # Construct JobAnalysis from parsed/repaired facts
@@ -567,7 +579,7 @@ class AIRiskAssessmentService:
 
         except Exception as e:
             logger.warning(f"Error mapping facts: {e}. Falling back to dynamic algorithmic generator.")
-            return self._generate_dynamic_algorithmic_response(species_str, location_str, text_description, pdf_text, all_image_urls, locale)
+            return self._generate_dynamic_algorithmic_response(species_str, location_str, text_description, pdf_text, all_image_urls, locale, reason="invalid_ai_output")
 
     def _generate_dynamic_algorithmic_response(
         self, 
@@ -576,7 +588,8 @@ class AIRiskAssessmentService:
         text_desc: Optional[str],
         pdf_text: Optional[str],
         image_urls: List[str],
-        locale: str
+        locale: str,
+        reason: str = "gemini_unavailable"
     ) -> AIResponseSchema:
         seed_raw = f"{species}-{location}-{text_desc or ''}-{pdf_text or ''}-{''.join(image_urls)}"
         h = int(hashlib.md5(seed_raw.encode("utf-8")).hexdigest(), 16)
@@ -656,7 +669,11 @@ class AIRiskAssessmentService:
             estimated_labor_hours=labor_hours,
             equipment_required=eq_req,
             confidence=ai_conf,
-            explanation=f"Algorithmic dynamic V2 assessment for {species} completed with localized pricing.",
+            explanation=(
+                "Placeholder estimate generated without AI analysis "
+                f"({FALLBACK_REASONS.get(reason, reason)}). "
+                "The tree and site figures are not derived from the submitted description, photos or documents."
+            ),
             safety_recommendations=recs,
             draft_quote=DraftQuote(
                 currency=pricing.currency,
@@ -691,6 +708,8 @@ class AIRiskAssessmentService:
             ai_confidence=ai_conf,
             requires_human_review=requires_review,
             is_approved=is_approved,
-            gemini_output=json.dumps(job.model_dump())
+            gemini_output=json.dumps(job.model_dump()),
+            analysis_source="fallback",
+            fallback_reason=reason
         )
 
