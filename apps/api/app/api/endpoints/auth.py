@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from datetime import timedelta
 import datetime
 import uuid
+import jwt
 import pyotp
 import qrcode
 import base64
@@ -575,6 +576,11 @@ def logout(
     db: Session = Depends(get_db)
 ):
     access_token = request.cookies.get("access_token")
+    if not access_token:
+        # Mobile clients send the access token as a Bearer header.
+        auth_header = request.headers.get("authorization", "")
+        if auth_header.startswith("Bearer "):
+            access_token = auth_header.split(" ", 1)[1]
     session_id = None
     if access_token:
         try:

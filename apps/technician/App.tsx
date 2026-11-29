@@ -8,6 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { onlineManager } from '@tanstack/react-query';
 import AppNavigator from './src/navigation/AppNavigator';
+import { offlineQueue } from './src/api/offlineQueue';
 import { AuthProvider } from './src/providers/AuthProvider';
 
 const queryClient = new QueryClient({
@@ -18,7 +19,7 @@ const queryClient = new QueryClient({
       retry: 2,
     },
     mutations: {
-      retry: 3,
+      retry: false,
     }
   },
 });
@@ -31,11 +32,17 @@ export default function App() {
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
-    // Setup online manager to pause queries/mutations when offline
+    // Pause queries while offline. NetInfo reports null until it has probed the
+    // network, so only an explicit false counts as offline.
     return NetInfo.addEventListener((state) => {
-      onlineManager.setOnline(
-        state.isConnected != null && state.isConnected && Boolean(state.isInternetReachable)
-      );
+      onlineManager.setOnline(state.isConnected !== false && state.isInternetReachable !== false);
+    });
+  }, []);
+
+  useEffect(() => {
+    // Changes queued offline have now reached the server: reload what is on screen.
+    return offlineQueue.onFlushed(() => {
+      queryClient.invalidateQueries();
     });
   }, []);
 

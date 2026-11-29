@@ -1,74 +1,93 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useQueryClient } from '@tanstack/react-query';
 import { User } from '../types';
-import { api } from '../api/client';
+import { api, LoginResult, setSessionExpiredHandler } from '../api/client';
+import { offlineQueue } from '../api/offlineQueue';
+import { tokenStore } from '../api/tokenStore';
+
+const USER_KEY = '@user_data';
 
 interface AuthContextType {
   user: User | null;
-  tenantId: string | null;
-  token: string | null;
-  login: (email: string, role: string, tenantId: string) => Promise<void>;
-  logout: () => Promise<void>;
   isLoading: boolean;
+  login: (email: string, password: string) => Promise<LoginResult>;
+  verifyMfa: (mfaToken: string, code: string) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
-  const [tenantId, setTenantId] = useState<string | null>(null);
-  const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  const signIn = useCallback(async (nextUser: User) => {
+    await AsyncStorage.setItem(USER_KEY, JSON.stringify(nextUser));
+    setUser(nextUser);
+    offlineQueue.flush();
+  }, []);
+
+  // Cached jobs belong to the signed-in workspace, so they go when the session does.
+  const clearLocalSession = useCallback(async () => {
+    setUser(null);
+    queryClient.clear();
+    await AsyncStorage.removeItem(USER_KEY);
+  }, [queryClient]);
+
   useEffect(() => {
-    // Restore auth state on mount
-    const restoreAuth = async () => {
+    const restore = async () => {
       try {
-        const storedToken = await AsyncStorage.getItem('@jwt_token');
-        const storedTenant = await AsyncStorage.getItem('@tenant_id');
-        const storedUser = await AsyncStorage.getItem('@user_data');
-        
-        if (storedToken && storedTenant && storedUser) {
-          setToken(storedToken);
-          setTenantId(storedTenant);
-          setUser(JSON.parse(storedUser));
-        }
+        const [token, storedUser] = await Promise.all([
+          tokenStore.getAccessToken(),
+          AsyncStorage.getItem(USER_KEY),
+        ]);
+        if (token && storedUser) setUser(JSON.parse(storedUser));
       } catch (e) {
         console.error('Failed to restore auth', e);
       } finally {
         setIsLoading(false);
       }
     };
-    
-    restoreAuth();
+    restore();
   }, []);
 
-  const login = async (email: string, role: string, tenant: string) => {
-    try {
-      const data = await api.login(email, role, tenant);
-      setToken(data.token);
-      setTenantId(tenant);
-      setUser(data.user as User);
-      
-      await AsyncStorage.setItem('@jwt_token', data.token);
-      await AsyncStorage.setItem('@tenant_id', tenant);
-      await AsyncStorage.setItem('@user_data', JSON.stringify(data.user));
-    } catch (e) {
-      throw e;
-    }
-  };
+  useEffect(() => {
+    setSessionExpiredHandler(() => {
+      clearLocalSession();
+    });
+    return () => setSessionExpiredHandler(null);
+  }, [clearLocalSession]);
 
-  const logout = async () => {
-    setToken(null);
-    setTenantId(null);
-    setUser(null);
-    await AsyncStorage.removeItem('@jwt_token');
-    await AsyncStorage.removeItem('@tenant_id');
-    await AsyncStorage.removeItem('@user_data');
-  };
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const result = await api.login(email, password);
+      if (result.status === 'ok') await signIn(result.user);
+      return result;
+    },
+    [signIn]
+  );
+
+  const verifyMfa = useCallback(
+    async (mfaToken: string, code: string) => {
+      await signIn(await api.verifyMfa(mfaToken, code));
+    },
+    [signIn]
+  );
+
+  const logout = useCallback(async () => {
+    try {
+      await api.logout();
+    } catch {
+      // Offline: the server session ends when its refresh token expires.
+    }
+    await offlineQueue.clear();
+    await clearLocalSession();
+  }, [clearLocalSession]);
 
   return (
-    <AuthContext.Provider value={{ user, tenantId, token, login, logout, isLoading }}>
+    <AuthContext.Provider value={{ user, isLoading, login, verifyMfa, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -2,7 +2,10 @@ import React from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, SafeAreaView, ActivityIndicator } from 'react-native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList, Job } from '../types';
-import { useGetJobs } from '../hooks/useJobs';
+import { useClient, useGetJobs } from '../hooks/useJobs';
+import { useAuth } from '../providers/AuthProvider';
+import { getErrorMessage } from '../api/client';
+import { normalizeStatus, STATUS_LABEL } from '../utils/job';
 
 type JobsScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Home'>;
 
@@ -10,8 +13,36 @@ interface Props {
   navigation: JobsScreenNavigationProp;
 }
 
+function formatSchedule(value: string | null) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleString();
+}
+
+function JobCard({ job, onPress }: { job: Job; onPress: () => void }) {
+  const { data: client } = useClient(job.client_id);
+  const status = normalizeStatus(job.status);
+  const schedule = formatSchedule(job.scheduled_at);
+
+  return (
+    <TouchableOpacity style={styles.card} onPress={onPress}>
+      <View style={styles.cardHeader}>
+        <Text style={styles.cardTitle}>{job.title}</Text>
+        <Text style={[
+          styles.badge,
+          status === 'completed' ? styles.badgeSuccess : styles.badgeProgress
+        ]}>{STATUS_LABEL[status]}</Text>
+      </View>
+      <Text style={styles.cardText}>Client: {client?.name ?? '…'}</Text>
+      {schedule ? <Text style={styles.cardText}>🗓 {schedule}</Text> : null}
+      <Text style={styles.cardLocation}>📍 {job.location || 'No location provided'}</Text>
+    </TouchableOpacity>
+  );
+}
+
 export default function JobsScreen({ navigation }: Props) {
-  const { data: jobs, isLoading, isError, refetch } = useGetJobs();
+  const { data: jobs, isLoading, isError, error, refetch, isRefetching } = useGetJobs();
+  const { user, logout } = useAuth();
 
   if (isLoading) {
     return (
@@ -21,33 +52,21 @@ export default function JobsScreen({ navigation }: Props) {
     );
   }
 
-  const renderJobItem = ({ item }: { item: Job }) => (
-    <TouchableOpacity 
-      style={styles.card}
-      onClick={() => navigation.navigate('JobDetails', { jobId: item.id })}
-    >
-      <View style={styles.cardHeader}>
-        <Text style={styles.cardTitle}>{item.title}</Text>
-        <Text style={[
-          styles.badge, 
-          item.status === 'Completed' ? styles.badgeSuccess : styles.badgeProgress
-        ]}>{item.status}</Text>
-      </View>
-      <Text style={styles.cardText}>Client: {item.clientName}</Text>
-      <Text style={styles.cardLocation}>📍 {item.location}</Text>
-    </TouchableOpacity>
-  );
-
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Daily Dispatches</Text>
-        <Text style={styles.headerSub}>Crew Allocation Plan</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.headerTitle}>Daily Dispatches</Text>
+          <Text style={styles.headerSub}>{user ? `${user.name || user.email} · ${user.role}` : 'Crew Allocation Plan'}</Text>
+        </View>
+        <TouchableOpacity onPress={logout} style={styles.logoutBtn}>
+          <Text style={styles.logoutText}>Sign out</Text>
+        </TouchableOpacity>
       </View>
-      
-      {isError ? (
+
+      {isError && !jobs ? (
         <View style={{ padding: 20 }}>
-          <Text style={{ color: 'red', textAlign: 'center' }}>Failed to load jobs. Check network connection.</Text>
+          <Text style={{ color: 'red', textAlign: 'center' }}>{getErrorMessage(error, 'Failed to load jobs.')}</Text>
           <TouchableOpacity onPress={() => refetch()} style={{ marginTop: 10 }}>
             <Text style={{ color: '#10b981', textAlign: 'center' }}>Retry</Text>
           </TouchableOpacity>
@@ -55,11 +74,14 @@ export default function JobsScreen({ navigation }: Props) {
       ) : (
         <FlatList
           data={jobs}
-          renderItem={renderJobItem}
+          renderItem={({ item }) => (
+            <JobCard job={item} onPress={() => navigation.navigate('JobDetails', { jobId: item.id })} />
+          )}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
-          refreshing={isLoading}
+          refreshing={isRefetching}
           onRefresh={refetch}
+          ListEmptyComponent={<Text style={styles.empty}>No jobs yet.</Text>}
         />
       )}
     </SafeAreaView>
@@ -75,6 +97,8 @@ const styles = StyleSheet.create({
     padding: 24,
     borderBottomWidth: 1,
     borderBottomColor: '#1f2937',
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   headerTitle: {
     fontSize: 28,
@@ -86,9 +110,25 @@ const styles = StyleSheet.create({
     color: '#9ca3af',
     marginTop: 4,
   },
+  logoutBtn: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#1f2937',
+  },
+  logoutText: {
+    color: '#9ca3af',
+    fontWeight: '600',
+  },
   list: {
     padding: 24,
     gap: 16,
+  },
+  empty: {
+    color: '#6b7280',
+    textAlign: 'center',
+    marginTop: 40,
   },
   card: {
     backgroundColor: '#161b26',
