@@ -4,10 +4,13 @@ import React, { useEffect, useState } from 'react';
 import { Laptop2, Mail, Trash2, User2 } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useTranslations } from 'next-intl';
+
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/components/providers/Providers';
 
 export default function ProfileSettingsPage() {
+  const t = useTranslations('SettingsProfile');
   const queryClient = useQueryClient();
   const { refreshSession } = useAuth();
   const [message, setMessage] = useState('');
@@ -37,7 +40,7 @@ export default function ProfileSettingsPage() {
   const updateProfile = useMutation({
     mutationFn: async () => apiClient.put('/users/me', { name: ownerName, email: businessEmail }),
     onSuccess: async () => {
-      setMessage('Profile updated successfully.');
+      setMessage(t('profile_updated'));
       await queryClient.invalidateQueries({ queryKey: ['profile'] });
       await refreshSession();
     },
@@ -46,7 +49,7 @@ export default function ProfileSettingsPage() {
   const updatePassword = useMutation({
     mutationFn: async () => apiClient.put('/users/me/password', { current_password: currentPassword, new_password: newPassword }),
     onSuccess: () => {
-      setMessage('Password updated successfully.');
+      setMessage(t('password_updated'));
       setCurrentPassword('');
       setNewPassword('');
     },
@@ -73,48 +76,48 @@ export default function ProfileSettingsPage() {
 
       <div className="rounded-3xl border border-border bg-card p-6 space-y-5">
         <div>
-          <h2 className="text-xl font-bold text-white">Owner Profile</h2>
-          <p className="text-sm text-gray-400">Manage the owner name and business email used to sign in.</p>
+          <h2 className="text-xl font-bold text-white">{t('owner_profile_title')}</h2>
+          <p className="text-sm text-gray-400">{t('owner_profile_description')}</p>
         </div>
 
         <div className="grid gap-5 md:grid-cols-2">
-          <Field label="Owner Name" icon={<User2 className="h-4 w-4 text-gray-500" />}>
+          <Field label={t('owner_name_label')} icon={<User2 className="h-4 w-4 text-gray-500" />}>
             <input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} className="w-full bg-transparent px-3 py-4 text-sm outline-none text-white" />
           </Field>
-          <Field label="Business Email" icon={<Mail className="h-4 w-4 text-gray-500" />}>
+          <Field label={t('business_email_label')} icon={<Mail className="h-4 w-4 text-gray-500" />}>
             <input type="email" value={businessEmail} onChange={(e) => setBusinessEmail(e.target.value)} className="w-full bg-transparent px-3 py-4 text-sm outline-none text-white" />
           </Field>
         </div>
 
         <button onClick={() => updateProfile.mutate()} disabled={updateProfile.isPending} className="rounded-2xl bg-emerald-500 px-6 py-3 text-sm font-extrabold text-black transition-all hover:bg-emerald-400 disabled:opacity-60">
-          {updateProfile.isPending ? 'Saving…' : 'Save Profile'}
+          {updateProfile.isPending ? t('saving') : t('save_profile')}
         </button>
       </div>
 
       <div className="rounded-3xl border border-border bg-card p-6 space-y-5">
         <div>
-          <h2 className="text-xl font-bold text-white">Password</h2>
-          <p className="text-sm text-gray-400">Update your password without leaving the workspace.</p>
+          <h2 className="text-xl font-bold text-white">{t('password_title')}</h2>
+          <p className="text-sm text-gray-400">{t('password_description')}</p>
         </div>
 
         <div className="grid gap-5 md:grid-cols-2">
-          <Field label="Current Password" icon={<User2 className="h-4 w-4 text-gray-500" />}>
+          <Field label={t('current_password_label')} icon={<User2 className="h-4 w-4 text-gray-500" />}>
             <input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="w-full bg-transparent px-3 py-4 text-sm outline-none text-white" />
           </Field>
-          <Field label="New Password" icon={<User2 className="h-4 w-4 text-gray-500" />}>
+          <Field label={t('new_password_label')} icon={<User2 className="h-4 w-4 text-gray-500" />}>
             <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full bg-transparent px-3 py-4 text-sm outline-none text-white" />
           </Field>
         </div>
 
         <button onClick={() => updatePassword.mutate()} disabled={updatePassword.isPending || !currentPassword || !newPassword} className="rounded-2xl border border-border bg-white/5 px-6 py-3 text-sm font-bold text-white transition-all hover:bg-white/10 disabled:opacity-60">
-          {updatePassword.isPending ? 'Updating…' : 'Update Password'}
+          {updatePassword.isPending ? t('updating') : t('update_password')}
         </button>
       </div>
 
       <div className="rounded-3xl border border-border bg-card p-6 space-y-4">
         <div>
-          <h2 className="text-xl font-bold text-white">Active Sessions</h2>
-          <p className="text-sm text-gray-400">Review active browser sessions and revoke old devices.</p>
+          <h2 className="text-xl font-bold text-white">{t('sessions_title')}</h2>
+          <p className="text-sm text-gray-400">{t('sessions_description')}</p>
         </div>
 
         {sessions.length ? sessions.map((session: any) => (
@@ -124,8 +127,8 @@ export default function ProfileSettingsPage() {
                 <Laptop2 className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-sm font-bold text-white">{session.user_agent || profile?.email || 'Current session'}</p>
-                <p className="text-xs text-gray-500">IP: {session.ip_address} • Last Active: {session.last_active || 'Current session'}</p>
+                <p className="text-sm font-bold text-white">{session.user_agent || profile?.email || t('current_session')}</p>
+                <p className="text-xs text-gray-500">{t('session_details', { ip: session.ip_address ?? '', lastActive: session.last_active || t('current_session') })}</p>
               </div>
             </div>
             <button onClick={() => revokeSession.mutate(session.id)} className="rounded-xl p-2 text-gray-500 transition-colors hover:bg-red-500/10 hover:text-red-400">
@@ -133,7 +136,7 @@ export default function ProfileSettingsPage() {
             </button>
           </div>
         )) : (
-          <div className="text-sm text-gray-500">No active sessions found.</div>
+          <div className="text-sm text-gray-500">{t('no_sessions')}</div>
         )}
       </div>
     </div>

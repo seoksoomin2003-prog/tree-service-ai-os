@@ -1,16 +1,23 @@
 import { Link } from '@/i18n/routing';
+import { getTranslations } from 'next-intl/server';
 
-export const metadata = {
-  title: "ArborAI Features - AI-Native Estimation & Dynamic Dispatching",
-  description: "Explore ArborAI features including instant AI tree height estimations, powerline proximity warnings, and multi-crew visual scheduling.",
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'FeaturesPage' });
+  return {
+    title: t('meta_title'),
+    description: t('meta_description'),
+  };
+}
 
-export default function FeaturesPage() {
+export default async function FeaturesPage() {
+  const t = await getTranslations('FeaturesPage');
+
   const features = [
-    { title: "VLM Visual Ingestion", desc: "Upload a single site snapshot. Our VLM (Gemini Flash) detects species, heights, canopy volume, and structural risks instantly." },
-    { title: "Dynamic Crew Dispatcher", desc: "Drag-and-drop calendar scheduler that matches crew skills, distance, and equipment to incoming jobs automatically." },
-    { title: "Stripe Billing & Invoicing", desc: "Seamless invoice creation upon job sign-off. Supports credit cards, Apple Pay, and automated late-payment collection." },
-    { title: "Safety Hazard Overlay", desc: "Automatically documents roof line overlays, powerline clearance boundaries, and public roadway zones." }
+    { title: t('feature_vlm_ingestion_title'), desc: t('feature_vlm_ingestion_description') },
+    { title: t('feature_crew_dispatcher_title'), desc: t('feature_crew_dispatcher_description') },
+    { title: t('feature_stripe_billing_title'), desc: t('feature_stripe_billing_description') },
+    { title: t('feature_safety_overlay_title'), desc: t('feature_safety_overlay_description') }
   ];
 
   return (
@@ -20,13 +27,13 @@ export default function FeaturesPage() {
           ArborAI
         </Link>
         <Link href="/dashboard" className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-semibold transition-all">
-          Console
+          {t('console')}
         </Link>
       </header>
 
       <main className="max-w-5xl mx-auto px-6 py-20">
         <h1 className="text-4xl md:text-5xl font-black tracking-tight text-center mb-12">
-          Engineered for <span className="text-emerald-400">High-Performance</span> Field Operations
+          {t.rich('hero_title', { highlight: (chunks) => <span className="text-emerald-400">{chunks}</span> })}
         </h1>
 
         <div className="grid md:grid-cols-2 gap-8">
@@ -40,7 +47,7 @@ export default function FeaturesPage() {
 
         <div className="mt-16 text-center">
           <Link href="/contact" className="px-8 py-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-black font-extrabold transition-all">
-            Book a Demo
+            {t('cta_book_demo')}
           </Link>
         </div>
       </main>

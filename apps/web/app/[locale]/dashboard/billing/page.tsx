@@ -30,6 +30,11 @@ export default function BillingPage() {
     queryFn: () => apiClient.get(`/billing/pricing?locale=${activeLocale}`).then(res => res.data)
   });
 
+  const planLabels: Record<string, string> = {
+    starter: t('plan_starter'),
+    scale: t('plan_scale')
+  };
+
   const starterPlan = pricing.find((p: any) => p.plan_id === 'starter');
   const scalePlan = pricing.find((p: any) => p.plan_id === 'scale');
   
@@ -50,7 +55,7 @@ export default function BillingPage() {
       }
     } catch (e) {
       console.error(e);
-      alert('Failed to launch checkout');
+      alert(t('checkout_error'));
     } finally {
       setLoadingCheckout(false);
     }
@@ -66,7 +71,7 @@ export default function BillingPage() {
       }
     } catch (e) {
       console.error(e);
-      alert('Failed to launch portal');
+      alert(t('portal_error'));
     }
   };
 
@@ -85,7 +90,7 @@ export default function BillingPage() {
           <h2 className="text-xl font-bold mb-4">{t('current_plan')}</h2>
           <div className="p-4 rounded-xl bg-background border border-border mb-4">
             <p className="text-sm text-gray-400 uppercase tracking-wider font-semibold">{t('active_subscription')}</p>
-            <p className="text-3xl font-black text-emerald-400 mt-1 capitalize">{subscription?.plan_id || t('free_tier')}</p>
+            <p className="text-3xl font-black text-emerald-400 mt-1 capitalize">{subscription?.plan_id ? (planLabels[subscription.plan_id] ?? subscription.plan_id) : t('free_tier')}</p>
             <p className="text-sm text-gray-400 mt-2">{t('status')} <span className="text-white capitalize">{subscription?.status ? t('active') : t('inactive')}</span></p>
             {subscription?.current_period_end && (
               <p className="text-sm text-gray-400">{t('renews')} {formatDate(subscription.current_period_end, activeLocale, tenantDateFormat)}</p>

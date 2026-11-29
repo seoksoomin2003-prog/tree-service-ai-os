@@ -29,7 +29,7 @@ export async function generateStaticParams() {
   }));
 }
 
-import { setRequestLocale } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 export default async function DynamicSEOPage({ params }: Props) {
   const { locale, keyword } = await params;
@@ -39,7 +39,9 @@ export default async function DynamicSEOPage({ params }: Props) {
     notFound();
   }
 
-  const cleanKeyword = keyword.replace(/-/g, ' ');
+  const t = await getTranslations('SolutionDetailPage');
+  const keywordLabel = (k: string) => t(`keyword_${k.replace(/-/g, '_')}`);
+  const cleanKeyword = keywordLabel(keyword);
 
   return (
     <div className="bg-background text-foreground min-h-screen">
@@ -48,46 +50,46 @@ export default async function DynamicSEOPage({ params }: Props) {
           ArborAI
         </Link>
         <Link href="/dashboard" className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-semibold transition-all">
-          Console
+          {t('console')}
         </Link>
       </header>
 
       <main className="max-w-4xl mx-auto px-6 py-20 space-y-12">
         <span className="text-xs uppercase tracking-widest text-emerald-400 font-bold px-3 py-1 bg-emerald-500/10 rounded-full border border-emerald-500/20">
-          Industry Solutions Guide
+          {t('badge')}
         </span>
         <h1 className="text-4xl md:text-5xl font-black tracking-tight capitalize leading-tight">
-          Next-Generation {cleanKeyword} for Tree Care Professionals
+          {t('hero_title', { keyword: cleanKeyword })}
         </h1>
 
         <section className="text-gray-300 space-y-6 leading-relaxed text-base">
           <p className="text-lg text-emerald-300 font-semibold">
-            In modern tree care operations, manual estimations and legacy paper logs are bottlenecks. ArborAI delivers the premier dynamic solution for your fleet.
+            {t('intro_lead')}
           </p>
           <p>
-            Whether you run a single-crew removal truck or coordinate hundreds of municipal dispatches, tracking height calculations, risk barriers, and customer balances requires precision software. Standard generic service tools lack arborist safety tags or height classification overlays. That is where ArborAI steps in.
+            {t('intro_operations')}
           </p>
           <p>
-            Our dynamic VLM (Vision Language Model) engine analyzes uploaded drone site surveys or ground photos. It automatically calculates building overlaps, estimates powerline distances, identifies tree species, and generates draft quotes instantly. This cuts response delays, enabling crews to win estimates before competitors can even visit the property.
+            {t('intro_vlm_engine')}
           </p>
         </section>
 
         {/* Dynamic CTA */}
         <div className="p-8 rounded-2xl bg-gradient-to-br from-card to-emerald-950/20 border border-emerald-500/40 text-center">
-          <h2 className="text-2xl font-extrabold mb-4 text-white">Optimize Your Tree Service Operations Today</h2>
-          <p className="text-gray-400 mb-6 max-w-xl mx-auto">Get access to custom client management, dynamic routing maps, and instant Visual AI estimation runs.</p>
+          <h2 className="text-2xl font-extrabold mb-4 text-white">{t('cta_title')}</h2>
+          <p className="text-gray-400 mb-6 max-w-xl mx-auto">{t('cta_description')}</p>
           <Link href="/dashboard" className="px-8 py-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-black font-extrabold transition-all shadow-lg shadow-emerald-500/20">
-            Start Free Trial
+            {t('cta_button')}
           </Link>
         </div>
 
         {/* Internal Links for SEO Spiders */}
         <section className="border-t border-border pt-12">
-          <h3 className="font-bold text-gray-400 mb-4 uppercase tracking-wider text-xs">Explore More Locations</h3>
+          <h3 className="font-bold text-gray-400 mb-4 uppercase tracking-wider text-xs">{t('explore_more_heading')}</h3>
           <div className="flex flex-wrap gap-3">
             {KEYWORDS.map((k) => (
               <Link key={k} href={`/solutions/${k}`} className="text-sm text-emerald-400 hover:underline capitalize">
-                {k.replace(/-/g, ' ')}
+                {keywordLabel(k)}
               </Link>
             ))}
           </div>

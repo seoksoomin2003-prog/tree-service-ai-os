@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { apiClient } from '@/lib/api';
@@ -13,18 +13,23 @@ import {
   supportedMeasurementSystems,
   supportedTimeFormats 
 } from '@/lib/workspaceDefaults';
-import { useLocale } from 'next-intl';
-import { useRouter, usePathname } from '@/i18n/routing';
+import { useLocale, useTranslations } from 'next-intl';
+import { useRouter, usePathname, locales as routeLocales } from '@/i18n/routing';
 import { useAuth } from '@/components/providers/Providers';
 import { SearchableSelect } from '@/components/ui/SearchableSelect';
 
+// Every language the app ships, plus regional locales that only affect formatting and pricing.
+const localeOptions = Array.from(new Set<string>([...routeLocales, 'en-AE', 'ar-AE', 'en-SG', 'en-ZA']));
+
 export default function RegionalSettingsPage() {
+  const t = useTranslations('SettingsRegional');
   const queryClient = useQueryClient();
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const { refreshSession } = useAuth();
   const [message, setMessage] = useState('');
+  const localePickedByUser = useRef(false);
   const [formData, setFormData] = useState({
     country: 'United States',
     default_language: 'en',
@@ -55,15 +60,20 @@ export default function RegionalSettingsPage() {
   const updateRegional = useMutation({
     mutationFn: async () => apiClient.put('/company', formData),
     onSuccess: async () => {
-      setMessage('Regional settings updated successfully.');
+      setMessage(t('regional_updated'));
       await queryClient.invalidateQueries({ queryKey: ['company'] });
       await refreshSession();
       
-      // If the selected language/locale changed, navigate route immediately
-      if (formData.locale && formData.locale !== locale) {
-        document.cookie = `NEXT_LOCALE=${formData.locale}; path=/; max-age=31536000; SameSite=Lax`;
-        router.replace(pathname, { locale: formData.locale });
+      // The workspace locale drives formatting and pricing; the display language is
+      // each person's own choice. Follow the workspace locale only when the user
+      // picked it in this form, and only if the app is available in it. Otherwise
+      // saving any regional setting would throw a Korean user back to English.
+      const nextLocale = formData.locale as (typeof routeLocales)[number];
+      if (localePickedByUser.current && nextLocale !== locale && routeLocales.includes(nextLocale)) {
+        document.cookie = `NEXT_LOCALE=${nextLocale}; path=/; max-age=31536000; SameSite=Lax`;
+        router.replace(pathname, { locale: nextLocale });
       }
+      localePickedByUser.current = false;
     },
   });
 
@@ -95,10 +105,20 @@ export default function RegionalSettingsPage() {
     const p = regionalProfiles[c];
     return {
       value: c,
-      label: c,
+      label: p && t.has(`countries.${p.country_code}`) ? t(`countries.${p.country_code}`) : c,
       sublabel: p ? `${p.default_currency} • ${p.timezone}` : undefined,
     };
   });
+
+  const measurementSystemLabels: Record<string, string> = {
+    Imperial: t('measurement_imperial'),
+    Metric: t('measurement_metric'),
+  };
+
+  const timeFormatLabels: Record<string, string> = {
+    '12h': t('time_format_12h'),
+    '24h': t('time_format_24h'),
+  };
 
   const languageOptions = supportedLanguages.map((l) => ({
     value: l.value,
@@ -115,54 +135,59 @@ export default function RegionalSettingsPage() {
 
       <div className="rounded-3xl border border-border bg-card p-6 space-y-6">
         <div>
-          <h2 className="text-xl font-bold text-white">Regional Settings</h2>
+          <h2 className="text-xl font-bold text-white">{t('title')}</h2>
           <p className="text-sm text-gray-400">
-            Control language, currency, timezone, and regional configuration profiles for your workspace.
+            {t('description')}
           </p>
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
           <SearchableSelect
-            label="Country"
+            label={t('country_label')}
             value={formData.country}
             onChange={handleCountryChange}
             options={countryOptions}
           />
           <SearchableSelect
-            label="Language"
+            label={t('language_label')}
             value={formData.default_language}
             onChange={(val) => setFormData((prev) => ({ ...prev, default_language: val }))}
             options={languageOptions}
           />
           <SearchableSelect
-            label="Currency"
+            label={t('currency_label')}
             value={formData.default_currency}
             onChange={(val) => setFormData((prev) => ({ ...prev, default_currency: val }))}
             options={supportedCurrencies}
           />
           <SearchableSelect
-            label="Timezone"
+            label={t('timezone_label')}
             value={formData.timezone}
             onChange={(val) => setFormData((prev) => ({ ...prev, timezone: val }))}
             options={supportedTimezones}
           />
           <SelectField
-            label="Locale Preference"
+            label={t('locale_label')}
             value={formData.locale}
-            onChange={(val) => setFormData((prev) => ({ ...prev, locale: val }))}
-            options={['en-US', 'en-AE', 'ar-AE', 'en-CA', 'en-AU', 'en-GB', 'es-ES', 'de-DE', 'ja-JP', 'zh-CN', 'ar-SA', 'fr-FR', 'it-IT', 'en-SG', 'en-NZ', 'en-ZA']}
+            onChange={(val) => {
+              localePickedByUser.current = true;
+              setFormData((prev) => ({ ...prev, locale: val }));
+            }}
+            options={localeOptions}
           />
           <SelectField
-            label="Measurement System"
+            label={t('measurement_system_label')}
             value={formData.measurement_system}
             onChange={(val) => setFormData((prev) => ({ ...prev, measurement_system: val }))}
             options={supportedMeasurementSystems}
+            labels={measurementSystemLabels}
           />
           <SelectField
-            label="Time Format"
+            label={t('time_format_label')}
             value={formData.time_format}
             onChange={(val) => setFormData((prev) => ({ ...prev, time_format: val }))}
             options={supportedTimeFormats}
+            labels={timeFormatLabels}
           />
         </div>
       </div>
@@ -173,7 +198,7 @@ export default function RegionalSettingsPage() {
           disabled={updateRegional.isPending}
           className="rounded-2xl bg-emerald-500 px-6 py-3 text-sm font-extrabold text-black transition-all hover:bg-emerald-400 disabled:opacity-60"
         >
-          {updateRegional.isPending ? 'Saving…' : 'Save Regional Settings'}
+          {updateRegional.isPending ? t('saving') : t('save_regional_settings')}
         </button>
       </div>
     </div>

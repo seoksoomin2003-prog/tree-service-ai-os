@@ -25,6 +25,14 @@ export default function DashboardOverview() {
   const activeJobs = jobs?.filter((j: any) => j.status === 'in_progress' || j.status === 'scheduled').length || 0;
   const totalJobs = jobs?.length || 0;
 
+  const subscriptionStatusLabels: Record<string, string> = {
+    active: t('subscription_status_active'),
+    inactive: t('subscription_status_inactive'),
+    trialing: t('subscription_status_trialing'),
+    past_due: t('subscription_status_past_due'),
+    canceled: t('subscription_status_canceled')
+  };
+
   return (
     <div className="space-y-10 animate-fade-in max-w-6xl mx-auto">
       {/* Page Header */}
@@ -35,7 +43,7 @@ export default function DashboardOverview() {
         </div>
         <div className="flex items-center gap-3">
           <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-xs font-semibold text-emerald-400/80 uppercase tracking-widest font-mono">Operations Live</span>
+          <span className="text-xs font-semibold text-emerald-400/80 uppercase tracking-widest font-mono">{t('operations_live')}</span>
         </div>
       </div>
 
@@ -77,7 +85,7 @@ export default function DashboardOverview() {
           {loadingBilling ? (
             <div className="h-10 mt-3 bg-white/5 rounded animate-pulse w-32" />
           ) : (
-            <p className="text-lg font-bold text-emerald-400 mt-4 capitalize">{billing?.status || t('no_active_plan')}</p>
+            <p className="text-lg font-bold text-emerald-400 mt-4 capitalize">{billing?.status ? (subscriptionStatusLabels[billing.status] ?? billing.status) : t('no_active_plan')}</p>
           )}
           <span className="text-xs text-muted/80 mt-3 block">
             {billing?.plan_id ? t('plan_active', {planId: billing.plan_id}) : t('subscribe_via_billing')}
@@ -89,7 +97,7 @@ export default function DashboardOverview() {
       <div className="relative rounded-2xl overflow-hidden border border-emerald-500/20 bg-gradient-to-r from-emerald-950/20 via-background to-teal-950/10 p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-premium">
         <div className="space-y-2 max-w-xl">
           <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-bold text-emerald-400">
-            <Sparkles className="w-3 h-3" /> AI Engine V2
+            <Sparkles className="w-3 h-3" /> {t('ai_engine_badge')}
           </div>
           <h3 className="font-bold text-white text-xl">{t('ai_vision_estimator')}</h3>
           <p className="text-sm text-muted leading-relaxed">{t('ai_vision_estimator_description')}</p>
@@ -103,33 +111,33 @@ export default function DashboardOverview() {
       {/* Quick Action / Operational Feeds layout */}
       <div className="grid md:grid-cols-2 gap-8">
         <div className="glass-panel p-6 rounded-2xl space-y-4">
-          <h3 className="text-lg font-bold text-white">System Tasks</h3>
+          <h3 className="text-lg font-bold text-white">{t('system_tasks')}</h3>
           <div className="divide-y divide-white/[0.06] text-sm">
             <div className="py-3 flex justify-between items-center">
-              <span className="text-muted">Alembic Database migrations</span>
-              <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 font-mono">Applied</span>
+              <span className="text-muted">{t('task_db_migrations')}</span>
+              <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 font-mono">{t('task_status_applied')}</span>
             </div>
             <div className="py-3 flex justify-between items-center">
-              <span className="text-muted">Multi-tenant email worker</span>
-              <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 font-mono">Active</span>
+              <span className="text-muted">{t('task_email_worker')}</span>
+              <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 font-mono">{t('task_status_active')}</span>
             </div>
             <div className="py-3 flex justify-between items-center">
-              <span className="text-muted">Stripe subscription webhook</span>
-              <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 font-mono">Listening</span>
+              <span className="text-muted">{t('task_stripe_webhook')}</span>
+              <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 font-mono">{t('task_status_listening')}</span>
             </div>
           </div>
         </div>
 
         <div className="glass-panel p-6 rounded-2xl space-y-4">
-          <h3 className="text-lg font-bold text-white">Quick Actions</h3>
+          <h3 className="text-lg font-bold text-white">{t('quick_actions')}</h3>
           <div className="grid grid-cols-2 gap-4">
             <Link href="/dashboard/jobs" className="p-4 rounded-xl bg-white/5 border border-white/[0.06] hover:bg-white/10 hover:border-white/[0.12] transition-all text-center">
-              <span className="block text-sm font-bold text-white">Manage Jobs</span>
-              <span className="text-[10px] text-muted">Dispatch & calendar</span>
+              <span className="block text-sm font-bold text-white">{t('manage_jobs')}</span>
+              <span className="text-[10px] text-muted">{t('manage_jobs_caption')}</span>
             </Link>
             <Link href="/dashboard/customers" className="p-4 rounded-xl bg-white/5 border border-white/[0.06] hover:bg-white/10 hover:border-white/[0.12] transition-all text-center">
-              <span className="block text-sm font-bold text-white">Add Customer</span>
-              <span className="text-[10px] text-muted">Create directory entry</span>
+              <span className="block text-sm font-bold text-white">{t('add_customer')}</span>
+              <span className="text-[10px] text-muted">{t('add_customer_caption')}</span>
             </Link>
           </div>
         </div>

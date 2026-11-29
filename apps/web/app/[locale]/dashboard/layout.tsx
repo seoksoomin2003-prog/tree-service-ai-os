@@ -31,6 +31,13 @@ export default function DashboardLayout({
     }
   }, [isLoading, user, router]);
 
+  const roleLabels: Record<string, string> = {
+    Owner: dashboardT('role_owner'),
+    Admin: dashboardT('role_admin'),
+    Manager: dashboardT('role_manager'),
+    Technician: dashboardT('role_technician')
+  };
+
   const allLinks = [
     { name: t('dashboard'), href: "/dashboard", icon: LayoutDashboard, roles: ["Owner", "Admin", "Manager", "Technician"], exact: true },
     { name: t('jobs'), href: "/dashboard/jobs", icon: CalendarRange, roles: ["Owner", "Admin", "Manager"] },
@@ -100,7 +107,7 @@ export default function DashboardLayout({
               </div>
               <div className="overflow-hidden">
                 <p className="text-xs font-bold truncate" title={user.email}>{user.email}</p>
-                <p className="text-[10px] text-gray-500 truncate">{user.role}</p>
+                <p className="text-[10px] text-gray-500 truncate">{roleLabels[user.role] ?? user.role}</p>
               </div>
             </div>
             <button onClick={logout} className="p-2 text-gray-500 hover:text-red-400 transition-colors">

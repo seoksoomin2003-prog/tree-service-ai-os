@@ -1,15 +1,22 @@
 import { Link } from '@/i18n/routing';
+import { getTranslations } from 'next-intl/server';
 
-export const metadata = {
-  title: "Frequently Asked Questions - ArborAI Support",
-  description: "Get answers to common questions about tree service estimations, VLM calculations accuracy, and Stripe billing integrations.",
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'FaqPage' });
+  return {
+    title: t('meta_title'),
+    description: t('meta_description'),
+  };
+}
 
-export default function FAQPage() {
+export default async function FAQPage() {
+  const t = await getTranslations('FaqPage');
+
   const faqs = [
-    { q: "How accurate is the AI tree height estimation?", a: "Under daylight shooting conditions, the VLM estimates heights within a 5-10% tolerance margin compared to standard lidar yard tools." },
-    { q: "Can my field crew use the app without mobile data?", a: "Yes. Our React Native / Expo technician app supports offline task logging, queueing completed updates to sync once connection returns." },
-    { q: "How does the Stripe billing usage cycle work?", a: "You pay a base license subscription fee each month. Metered VLM analysis runs are charged as a tiny usage surcharge on your monthly invoice cycle." }
+    { q: t('height_accuracy_question'), a: t('height_accuracy_answer') },
+    { q: t('offline_use_question'), a: t('offline_use_answer') },
+    { q: t('billing_cycle_question'), a: t('billing_cycle_answer') }
   ];
 
   return (
@@ -19,13 +26,13 @@ export default function FAQPage() {
           ArborAI
         </Link>
         <Link href="/dashboard" className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-semibold transition-all">
-          Console
+          {t('console')}
         </Link>
       </header>
 
       <main className="max-w-3xl mx-auto px-6 py-20">
         <h1 className="text-4xl md:text-5xl font-black tracking-tight text-center mb-16">
-          Frequently Asked <span className="text-emerald-400">Questions</span>
+          {t.rich('hero_title', { highlight: (chunks) => <span className="text-emerald-400">{chunks}</span> })}
         </h1>
 
         <div className="space-y-8">

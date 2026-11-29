@@ -4,7 +4,7 @@ import React, { useState, Suspense } from 'react';
 import { ArrowLeft, Lock, CheckCircle2 } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import axios from 'axios';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Link } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
 
@@ -121,10 +121,11 @@ function ResetPasswordForm() {
 }
 
 export default function ResetPasswordPage() {
+  const t = useTranslations('AuthPages.reset_password');
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(16,185,129,0.16),_transparent_35%),#0b1120] px-6 py-16 text-white">
       <div className="mx-auto flex min-h-[70vh] max-w-md items-center">
-        <Suspense fallback={<div className="w-full rounded-[32px] border border-white/10 bg-slate-950/85 p-8 shadow-2xl shadow-black/40 backdrop-blur text-center animate-pulse">Loading...</div>}>
+        <Suspense fallback={<div className="w-full rounded-[32px] border border-white/10 bg-slate-950/85 p-8 shadow-2xl shadow-black/40 backdrop-blur text-center animate-pulse">{t('loading')}</div>}>
           <ResetPasswordForm />
         </Suspense>
       </div>

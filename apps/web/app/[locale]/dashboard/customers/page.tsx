@@ -4,10 +4,12 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
 import { Link } from '@/i18n/routing';
+import { useTranslations } from 'next-intl';
 import { UserPlus, Search, Mail, Phone, MapPin, Loader2, ArrowRight } from 'lucide-react';
 
 export default function CustomersPage() {
   const queryClient = useQueryClient();
+  const t = useTranslations('Customers');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -46,14 +48,14 @@ export default function CustomersPage() {
       {/* Header */}
       <div className="border-b border-white/[0.06] pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white">Customer Directory</h1>
-          <p className="text-muted text-sm mt-1">Manage accounts, contact cards, activity histories, and quotes.</p>
+          <h1 className="text-3xl font-bold tracking-tight text-white">{t('title')}</h1>
+          <p className="text-muted text-sm mt-1">{t('subtitle')}</p>
         </div>
         <div className="relative w-full md:w-72">
           <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input 
             type="text"
-            placeholder="Search directory..."
+            placeholder={t('search_placeholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-9 pr-4 py-2 rounded-lg bg-white/5 border border-white/[0.06] text-xs text-white focus:outline-none focus:border-emerald-500 transition-colors"
@@ -72,11 +74,11 @@ export default function CustomersPage() {
             </div>
           ) : isError ? (
             <div className="p-6 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
-              Failed to retrieve database tenant customer records.
+              {t('load_error')}
             </div>
           ) : filteredCustomers?.length === 0 ? (
             <div className="p-12 rounded-2xl glass-panel text-center space-y-3">
-              <p className="text-muted text-sm">No customers matched your criteria.</p>
+              <p className="text-muted text-sm">{t('no_matches')}</p>
             </div>
           ) : (
             filteredCustomers?.map((customer: any) => (
@@ -91,7 +93,7 @@ export default function CustomersPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted font-mono shrink-0">
-                    <span>Details</span>
+                    <span>{t('details')}</span>
                     <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform text-emerald-500" />
                   </div>
                 </div>
@@ -104,11 +106,11 @@ export default function CustomersPage() {
         <div className="glass-panel p-6 rounded-2xl space-y-6">
           <div className="flex items-center gap-2 border-b border-white/[0.06] pb-4">
             <UserPlus className="w-5 h-5 text-emerald-400" />
-            <h3 className="font-bold text-white text-base">New Account</h3>
+            <h3 className="font-bold text-white text-base">{t('new_account')}</h3>
           </div>
           <form onSubmit={handleCreate} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-[10px] uppercase tracking-wider text-muted font-bold">Contact Name</label>
+              <label className="text-[10px] uppercase tracking-wider text-muted font-bold">{t('contact_name')}</label>
               <input 
                 type="text" 
                 required
@@ -118,7 +120,7 @@ export default function CustomersPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-[10px] uppercase tracking-wider text-muted font-bold">Email Address</label>
+              <label className="text-[10px] uppercase tracking-wider text-muted font-bold">{t('email_address')}</label>
               <input 
                 type="email" 
                 required
@@ -128,7 +130,7 @@ export default function CustomersPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-[10px] uppercase tracking-wider text-muted font-bold">Phone Number</label>
+              <label className="text-[10px] uppercase tracking-wider text-muted font-bold">{t('phone_number')}</label>
               <input 
                 type="text" 
                 value={phone}
@@ -137,7 +139,7 @@ export default function CustomersPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-[10px] uppercase tracking-wider text-muted font-bold">Address</label>
+              <label className="text-[10px] uppercase tracking-wider text-muted font-bold">{t('address')}</label>
               <input 
                 type="text" 
                 value={address}
@@ -153,10 +155,10 @@ export default function CustomersPage() {
               {createCustomer.isPending ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin text-black" />
-                  Saving...
+                  {t('saving')}
                 </>
               ) : (
-                'Add Customer Record'
+                t('add_customer')
               )}
             </button>
           </form>

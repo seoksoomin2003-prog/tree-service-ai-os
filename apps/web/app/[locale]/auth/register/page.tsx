@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl';
 
 import { Link } from '@/i18n/routing';
 import { useAuth } from '@/components/providers/Providers';
-import { supportedCountries } from '@/lib/workspaceDefaults';
+import { regionalProfiles, supportedCountries } from '@/lib/workspaceDefaults';
 
 export default function RegisterPage() {
   const t = useTranslations('AuthPages.register');
@@ -40,6 +40,11 @@ export default function RegisterPage() {
       setError(err.response?.data?.detail || err.message || t('unable_to_create_workspace'));
     },
   });
+
+  const countryLabel = (value: string) => {
+    const code = regionalProfiles[value]?.country_code;
+    return code ? t(`countries.${code.toLowerCase()}`) : value;
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,7 +144,7 @@ export default function RegisterPage() {
                       value={businessName}
                       onChange={(e) => setBusinessName(e.target.value)}
                       className="w-full bg-transparent px-3 py-4 text-sm outline-none placeholder:text-slate-500"
-                      placeholder="Timberline Tree Service"
+                      placeholder={t('business_name_placeholder')}
                     />
                   </Field>
 
@@ -150,7 +155,7 @@ export default function RegisterPage() {
                       value={ownerName}
                       onChange={(e) => setOwnerName(e.target.value)}
                       className="w-full bg-transparent px-3 py-4 text-sm outline-none placeholder:text-slate-500"
-                      placeholder="Jordan Lee"
+                      placeholder={t('owner_name_placeholder')}
                     />
                   </Field>
                 </div>
@@ -176,7 +181,7 @@ export default function RegisterPage() {
                       >
                         {supportedCountries.map((value) => (
                           <option key={value} value={value} className="bg-slate-900">
-                            {value}
+                            {countryLabel(value)}
                           </option>
                         ))}
                       </select>

@@ -40,6 +40,13 @@ export default function QuotesPage() {
     }
   });
 
+  const statusLabels: Record<string, string> = {
+    draft: t('status_draft'),
+    pending: t('status_pending'),
+    approved: t('status_approved'),
+    rejected: t('status_rejected')
+  };
+
   if (isLoading) {
     return <div className="p-8 text-white">{t('loading')}</div>;
   }
@@ -68,16 +75,16 @@ export default function QuotesPage() {
                   <div className="text-sm text-gray-400">
                     <div>{t('jobId')}: {quote.job_id}</div>
                     {quote.ai_confidence !== null && quote.ai_confidence !== undefined && (
-                      <div className="text-[10px] text-gray-500 mt-1 font-mono">AI Confidence: {Math.round(quote.ai_confidence * 100)}% ({quote.pricing_version || 'V2'})</div>
+                      <div className="text-[10px] text-gray-500 mt-1 font-mono">{t('ai_confidence', { percent: Math.round(quote.ai_confidence * 100), version: quote.pricing_version || 'V2' })}</div>
                     )}
                   </div>
                   <div className="flex flex-col items-end gap-1.5">
                     <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${quote.status === 'approved' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-yellow-500/10 text-yellow-500'}`}>
-                      {quote.status}
+                      {statusLabels[quote.status] ?? quote.status}
                     </span>
                     {quote.requires_human_review && (
                       <span className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider ${!quote.is_approved ? 'bg-red-500/10 border border-red-500/30 text-red-400' : 'bg-amber-500/10 border border-amber-500/30 text-amber-400'}`}>
-                        {!quote.is_approved ? 'Locked (Review)' : 'Review Rec.'}
+                        {!quote.is_approved ? t('review_locked') : t('review_recommended')}
                       </span>
                     )}
                   </div>
@@ -114,7 +121,7 @@ export default function QuotesPage() {
                     disabled={convertToJob.isPending}
                     className="flex items-center justify-center gap-2 py-3 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 font-bold rounded-xl transition-all text-sm disabled:opacity-50"
                   >
-                    <CheckCircle className="w-4 h-4" /> {quote.requires_human_review ? "Review & Approve" : t('convertToJob')}
+                    <CheckCircle className="w-4 h-4" /> {quote.requires_human_review ? t('review_and_approve') : t('convertToJob')}
                   </button>
                 )}
 

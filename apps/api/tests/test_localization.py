@@ -41,3 +41,45 @@ def test_date_formatter():
     assert format_date_python(dt, "es-ES") == "30/06/2026"
     assert format_date_python(dt, "de-DE") == "30.06.2026"
     assert format_date_python(dt, "ja-JP") == "2026/06/30"
+
+
+def test_south_korea_regional_defaults():
+    from app.core.regional import (
+        COUNTRY_DEFAULTS, SUPPORTED_CURRENCIES, SUPPORTED_LANGUAGES, SUPPORTED_TIMEZONES, get_country_defaults,
+    )
+
+    assert "South Korea" in COUNTRY_DEFAULTS
+    profile = get_country_defaults("South Korea")
+    assert profile["country_code"] == "KR"
+    assert profile["locale"] == "ko-KR"
+    assert profile["default_language"] == "ko"
+    assert profile["default_currency"] == "KRW"
+    assert profile["timezone"] == "Asia/Seoul"
+    # Everything the profile selects must pass the onboarding validation lists.
+    assert profile["default_language"] in SUPPORTED_LANGUAGES
+    assert profile["default_currency"] in SUPPORTED_CURRENCIES
+    assert profile["timezone"] in SUPPORTED_TIMEZONES
+
+
+def test_every_country_profile_passes_onboarding_validation():
+    from app.core.regional import COUNTRY_DEFAULTS, SUPPORTED_CURRENCIES, SUPPORTED_LANGUAGES, SUPPORTED_TIMEZONES
+
+    for name, profile in COUNTRY_DEFAULTS.items():
+        assert profile["default_language"] in SUPPORTED_LANGUAGES, name
+        assert profile["default_currency"] in SUPPORTED_CURRENCIES, name
+        assert profile["timezone"] in SUPPORTED_TIMEZONES, name
+
+
+def test_stripe_amounts_use_the_currency_minor_unit():
+    from app.services.billing import to_stripe_amount
+
+    # Zero-decimal currencies are sent as whole units.
+    assert to_stripe_amount(207855.0, "KRW") == 207855
+    assert to_stripe_amount(23170.0, "JPY") == 23170
+    # Two-decimal currencies are sent in their smallest unit, including the ones
+    # whose display price is rounded to whole units.
+    assert to_stripe_amount(149.00, "USD") == 14900
+    assert to_stripe_amount(137.08, "EUR") == 13708
+    assert to_stripe_amount(1080.0, "CNY") == 108000
+    assert to_stripe_amount(559.0, "SAR") == 55900
+    assert to_stripe_amount(547.0, "aed") == 54700

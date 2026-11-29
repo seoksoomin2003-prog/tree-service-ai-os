@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useId } from 'react';
 import { ChevronDown, Search, Check } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 export interface SelectOption {
   value: string;
@@ -15,6 +16,8 @@ interface SearchableSelectProps {
   onChange: (value: string) => void;
   options: (string | SelectOption)[];
   placeholder?: string;
+  searchPlaceholder?: string;
+  noResultsText?: string;
   disabled?: boolean;
 }
 
@@ -23,9 +26,12 @@ export function SearchableSelect({
   value,
   onChange,
   options,
-  placeholder = 'Select an option',
+  placeholder,
+  searchPlaceholder,
+  noResultsText,
   disabled = false,
 }: SearchableSelectProps) {
+  const t = useTranslations('Common');
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -124,7 +130,7 @@ export function SearchableSelect({
         aria-expanded={isOpen}
       >
         <span className="truncate font-medium">
-          {selectedOption ? selectedOption.label : <span className="text-slate-500">{placeholder}</span>}
+          {selectedOption ? selectedOption.label : <span className="text-slate-500">{placeholder ?? t('select_placeholder')}</span>}
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
@@ -142,7 +148,7 @@ export function SearchableSelect({
                 setHighlightedIndex(0);
               }}
               onKeyDown={handleKeyDown}
-              placeholder={`Search ${label.toLowerCase()}…`}
+              placeholder={searchPlaceholder ?? t('search_placeholder', { label: label.toLowerCase() })}
               className="w-full rounded-xl border border-white/10 bg-white/5 py-2 pl-9 pr-3 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-400/60"
             />
           </div>
@@ -154,7 +160,7 @@ export function SearchableSelect({
             className="max-h-60 overflow-y-auto scrollbar-thin scrollbar-thumb-white/10"
           >
             {filteredOptions.length === 0 ? (
-              <li className="px-3 py-4 text-center text-xs text-slate-500">No results found</li>
+              <li className="px-3 py-4 text-center text-xs text-slate-500">{noResultsText ?? t('no_results')}</li>
             ) : (
               filteredOptions.map((opt, idx) => {
                 const isSelected = opt.value === value;

@@ -3,41 +3,56 @@ export const dynamic = 'force-dynamic';
 import type { Metadata } from "next";
 import "../globals.css";
 
-export const metadata: Metadata = {
-  title: "ArborAI - AI-Native Tree Care Field Operating System",
-  description: "Automate dynamic crew dispatches, visual tree health diagnosis, powerline proximity warnings, and estimation flows with ArborAI.",
-  keywords: ["tree service software", "arborist app", "field service management", "arboriculture software", "ai tree estimator"],
-  metadataBase: new URL('https://arborai.com'),
-  alternates: {
-    canonical: '/',
-  },
-  openGraph: {
-    title: "ArborAI - Tree Service AI OS",
-    description: "The complete visual OS for modern tree care service operations.",
-    url: "https://arborai.com",
-    siteName: "ArborAI",
-    images: [
-      {
-        url: 'https://arborai.com/og-image.jpg',
-        width: 1200,
-        height: 630,
-      },
-    ],
-    locale: 'en_US',
-    type: "website",
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'ArborAI',
-    description: 'The complete visual OS for modern tree care service operations.',
-    creator: '@arborai',
-    images: ['https://arborai.com/twitter-image.jpg'],
-  },
+const OG_LOCALES: Record<string, string> = {
+  'en-US': 'en_US', 'en-CA': 'en_CA', 'en-GB': 'en_GB', 'en-AU': 'en_AU', 'en-NZ': 'en_NZ',
+  'fr-FR': 'fr_FR', 'de-DE': 'de_DE', 'es-ES': 'es_ES', 'it-IT': 'it_IT', 'nl-NL': 'nl_NL',
+  'ja-JP': 'ja_JP', 'ko-KR': 'ko_KR', 'zh-CN': 'zh_CN', 'ar-SA': 'ar_SA',
 };
+
+export async function generateMetadata({
+  params
+}: {
+  params: Promise<{locale: string}>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'Meta' });
+
+  return {
+    title: t('title'),
+    description: t('description'),
+    keywords: ["tree service software", "arborist app", "field service management", "arboriculture software", "ai tree estimator"],
+    metadataBase: new URL('https://arborai.com'),
+    alternates: {
+      canonical: '/',
+    },
+    openGraph: {
+      title: t('og_title'),
+      description: t('og_description'),
+      url: "https://arborai.com",
+      siteName: "ArborAI",
+      images: [
+        {
+          url: 'https://arborai.com/og-image.jpg',
+          width: 1200,
+          height: 630,
+        },
+      ],
+      locale: OG_LOCALES[locale] || 'en_US',
+      type: "website",
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: 'ArborAI',
+      description: t('og_description'),
+      creator: '@arborai',
+      images: ['https://arborai.com/twitter-image.jpg'],
+    },
+  };
+}
 
 import { Providers } from "@/components/providers/Providers";
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages } from 'next-intl/server';
+import { getMessages, getTranslations } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
 import { setRequestLocale } from 'next-intl/server';
 

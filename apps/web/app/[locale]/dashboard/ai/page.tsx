@@ -3,11 +3,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Sparkles, ImageIcon, CheckCircle, ArrowRight, Upload, FileText, ShieldAlert, Check, Loader2, X, FileCheck, FileCode, Receipt, DollarSign } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter } from '@/i18n/routing';
 import { apiClient } from '@/lib/api';
 import { formatCurrency, formatNumber } from '@/lib/locale';
 import { useLocaleSettings } from '@/components/providers/LocaleProvider';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 
 export default function AIPage() {
   const { locale: tenantLocale, currency: tenantCurrency } = useLocaleSettings();
@@ -15,8 +15,7 @@ export default function AIPage() {
   const tq = useTranslations('Quote');
   const queryClient = useQueryClient();
   const router = useRouter();
-  const params = useParams();
-  const locale = (params?.locale as string) || 'en-US';
+  const locale = useLocale();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -39,22 +38,22 @@ export default function AIPage() {
   const [loadingStepText, setLoadingStepText] = useState('');
 
   const logsList = [
-    "Initializing multimodal neural pipeline...",
-    "Extracting tree canopy geometry, DBH, and powerline proximity...",
-    "Gemini VLM factual extraction complete (Zero financial parameters)...",
-    "Passing normalized JobAnalysis to PricingEngine V3...",
-    "Running deterministic labor, equipment, travel, and hazard risk formulas...",
-    "Generating line-item quote & crew dispatch plan..."
+    t('telemetry_init'),
+    t('telemetry_geometry'),
+    t('telemetry_extraction_done'),
+    t('telemetry_pricing_handoff'),
+    t('telemetry_formulas'),
+    t('telemetry_quote_plan')
   ];
 
   const handleLoadSampleData = () => {
     setImageUrl('https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&q=80&w=1000');
-    setSpecies('Quercus (Oak)');
-    setLocation('Suburban residential zone (Proximity to powerlines)');
-    setTextDescription('Large Oak tree leaning toward the garage roof. High voltage power lines approximately 2 meters away from upper canopy.');
+    setSpecies(t('sample_species'));
+    setLocation(t('sample_location'));
+    setTextDescription(t('sample_description'));
     setPdfFileName('ISA_Arborist_Inspection_Report.pdf');
     setPdfFileSize(245760);
-    setPdfText('ISA Arborist Inspection Report: 19.5m Quercus oak with basal decay near structure. Recommended crew size 4 with bucket truck.');
+    setPdfText(t('sample_pdf_text'));
   };
 
   const handleFileUpload = async (file: File) => {
@@ -119,11 +118,11 @@ export default function AIPage() {
 
   const launchJob = useMutation({
     mutationFn: async () => {
-      setLoadingStepText('Creating Job...');
+      setLoadingStepText(t('launch_step_creating'));
       await new Promise(r => setTimeout(r, 400));
-      setLoadingStepText('Assigning Crew...');
+      setLoadingStepText(t('launch_step_assigning'));
       await new Promise(r => setTimeout(r, 400));
-      setLoadingStepText('Scheduling Dispatch...');
+      setLoadingStepText(t('launch_step_scheduling'));
       await new Promise(r => setTimeout(r, 400));
 
       const res = await apiClient.post('/jobs/launch-ai-job', {
@@ -164,13 +163,13 @@ export default function AIPage() {
       awaitQueryAndNavigate(data.job_id);
     },
     onError: (err: any) => {
-      alert(`Job launch error: ${err?.response?.data?.detail || err.message}`);
+      alert(t('job_launch_error', { message: err?.response?.data?.detail || err.message }));
     }
   });
 
   const awaitQueryAndNavigate = async (jobId: string) => {
     await queryClient.invalidateQueries({ queryKey: ['jobs'] });
-    router.push(`/${locale}/dashboard/jobs`);
+    router.push('/dashboard/jobs');
   };
 
   const handleStartAnalysis = () => {
@@ -193,12 +192,12 @@ export default function AIPage() {
       }, 300);
 
       const logsInterval = setInterval(() => {
-        setTelemetry(t => {
-          if (t.length >= logsList.length) {
+        setTelemetry(prev => {
+          if (prev.length >= logsList.length) {
             clearInterval(logsInterval);
-            return t;
+            return prev;
           }
-          return [...t, logsList[t.length]];
+          return [...prev, logsList[prev.length]];
         });
       }, 400);
 
@@ -210,6 +209,12 @@ export default function AIPage() {
   }, [step]);
 
   const result = analyzeTree.data;
+  const difficultyLabels: Record<string, string> = {
+    low: t('difficulty_low'),
+    medium: t('difficulty_medium'),
+    high: t('difficulty_high')
+  };
+
   const hasAnyInput = Boolean(imageUrl || textDescription.trim() || pdfText.trim());
 
   return (
@@ -231,7 +236,7 @@ export default function AIPage() {
             <Sparkles className="w-3.5 h-3.5" /> {t('load_sample')}
           </button>
           <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 font-mono font-bold">
-            Pricing Engine V3
+            {t('pricing_engine_badge')}
           </span>
         </div>
       </div>
@@ -255,7 +260,7 @@ export default function AIPage() {
               </div>
               <div>
                 <span className={`text-xs font-bold block ${step >= s.num ? 'text-white' : 'text-muted'}`}>{s.label}</span>
-                <span className="text-[10px] text-muted/60 block">Step {s.num} of 4</span>
+                <span className="text-[10px] text-muted/60 block">{t('step_of', { current: s.num, total: 4 })}</span>
               </div>
               {index < 3 && <div className="hidden lg:block w-12 h-px bg-white/[0.06] mx-2" />}
             </div>
@@ -304,7 +309,7 @@ export default function AIPage() {
                 />
                 <div className="relative aspect-video rounded-lg overflow-hidden border border-white/[0.08] bg-background flex flex-col items-center justify-center text-center p-4">
                   {imageUrl ? (
-                    <img src={imageUrl} alt="Target Tree" className="w-full h-full object-cover rounded" />
+                    <img src={imageUrl} alt={t('photo_alt')} className="w-full h-full object-cover rounded" />
                   ) : (
                     <div className="space-y-2">
                       <ImageIcon className="w-8 h-8 text-muted/40 mx-auto" />
@@ -342,13 +347,13 @@ export default function AIPage() {
                         </div>
                         <div>
                           <p className="text-xs font-bold text-white truncate max-w-[180px]">{pdfFileName || 'Arborist_Report.pdf'}</p>
-                          <p className="text-[10px] text-muted font-mono">{pdfFileSize ? `${Math.round(pdfFileSize / 1024)} KB` : 'Attached'}</p>
+                          <p className="text-[10px] text-muted font-mono">{pdfFileSize ? `${Math.round(pdfFileSize / 1024)} KB` : t('pdf_attached')}</p>
                         </div>
                       </div>
                       <button 
                         onClick={handleRemovePdf}
                         className="p-1.5 rounded-lg bg-white/5 hover:bg-red-500/20 text-muted hover:text-red-400 transition-colors cursor-pointer"
-                        title="Remove PDF document"
+                        title={t('remove_pdf')}
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -370,7 +375,7 @@ export default function AIPage() {
                     {isUploadingPdf ? (
                       <div className="space-y-2">
                         <Loader2 className="w-8 h-8 text-emerald-400 animate-spin mx-auto" />
-                        <p className="text-xs text-white font-medium">Extracting document text...</p>
+                        <p className="text-xs text-white font-medium">{t('extracting_text')}</p>
                       </div>
                     ) : (
                       <div className="space-y-2">
@@ -389,7 +394,7 @@ export default function AIPage() {
               <div className="md:col-span-2 p-5 bg-background/50 border border-white/[0.08] rounded-xl space-y-3">
                 <label className="text-xs uppercase tracking-wider text-white font-bold flex items-center justify-between">
                   <span>{t('natural_desc')}</span>
-                  <span className="text-[10px] text-muted font-mono">{textDescription.length} chars</span>
+                  <span className="text-[10px] text-muted font-mono">{t('char_count', { count: textDescription.length })}</span>
                 </label>
                 <textarea 
                   rows={3}
@@ -456,13 +461,13 @@ export default function AIPage() {
               <div className="w-full bg-background border border-white/[0.08] rounded-full h-2 overflow-hidden">
                 <div className="bg-emerald-500 h-full transition-all duration-300" style={{ width: `${progress}%` }} />
               </div>
-              <span className="text-xs font-mono text-emerald-400">{Math.round(progress)}% Complete</span>
+              <span className="text-xs font-mono text-emerald-400">{t('progress_complete', { percent: Math.round(progress) })}</span>
             </div>
           </div>
 
           <div className="glass-panel p-6 rounded-2xl space-y-4">
             <h4 className="text-sm font-bold text-white flex items-center gap-2">
-              <FileCode className="w-4 h-4 text-emerald-400" /> Pipeline Telemetry
+              <FileCode className="w-4 h-4 text-emerald-400" /> {t('pipeline_telemetry')}
             </h4>
             <div className="space-y-2 text-xs font-mono text-muted/80 bg-background/60 p-4 rounded-xl border border-white/[0.06] min-h-[250px]">
               {telemetry.map((log, index) => (
@@ -506,15 +511,15 @@ export default function AIPage() {
                 </div>
                 <div className="p-4 bg-white/5 border border-white/[0.06] rounded-xl flex items-center justify-between">
                   <span className="text-sm text-muted">{t('difficulty_grade')}</span>
-                  <span className="text-sm font-bold text-amber-400 uppercase font-mono">{result.removal_difficulty}</span>
+                  <span className="text-sm font-bold text-amber-400 uppercase font-mono">{difficultyLabels[String(result.removal_difficulty ?? '').toLowerCase()] ?? result.removal_difficulty}</span>
                 </div>
                 <div className="p-4 bg-white/5 border border-white/[0.06] rounded-xl flex items-center justify-between">
                   <span className="text-sm text-muted">{t('crew_size')}</span>
-                  <span className="text-sm font-bold text-white font-mono">{result.estimated_crew_size} Techs</span>
+                  <span className="text-sm font-bold text-white font-mono">{t('crew_size_value', { count: result.estimated_crew_size ?? '' })}</span>
                 </div>
                 <div className="p-4 bg-white/5 border border-white/[0.06] rounded-xl flex items-center justify-between">
                   <span className="text-sm text-muted">{t('work_hours')}</span>
-                  <span className="text-sm font-bold text-white font-mono">{result.estimated_labor_hours} hrs</span>
+                  <span className="text-sm font-bold text-white font-mono">{t('work_hours_value', { hours: result.estimated_labor_hours ?? '' })}</span>
                 </div>
               </div>
 
@@ -539,18 +544,18 @@ export default function AIPage() {
             <h4 className="text-sm font-bold text-white">{t('ingested_ref')}</h4>
             {imageUrl ? (
               <div className="aspect-video rounded-xl overflow-hidden border border-white/[0.08] bg-background">
-                <img src={imageUrl} alt="Analysis reference" className="w-full h-full object-cover" />
+                <img src={imageUrl} alt={t('reference_alt')} className="w-full h-full object-cover" />
               </div>
             ) : (
               <div className="aspect-video rounded-xl border border-white/[0.08] bg-background flex flex-col items-center justify-center text-center p-4">
                 <FileText className="w-8 h-8 text-emerald-400 mb-2" />
-                <p className="text-xs font-bold text-white">{pdfFileName || 'Document Analysis'}</p>
+                <p className="text-xs font-bold text-white">{pdfFileName || t('document_analysis')}</p>
               </div>
             )}
             <div className="space-y-3 text-xs border-t border-white/[0.06] pt-4">
               <div className="flex justify-between">
                 <span className="text-muted">{t('target_species')}</span>
-                <span className="text-white font-medium">{species || 'Auto-Detected'}</span>
+                <span className="text-white font-medium">{species || t('species_auto_detected')}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted">{t('certainty')}</span>
@@ -596,12 +601,12 @@ export default function AIPage() {
                   <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl flex items-start gap-3">
                     <ShieldAlert className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
                     <div>
-                      <h4 className="text-sm font-bold text-red-400">Not an AI Analysis — Placeholder Estimate</h4>
+                      <h4 className="text-sm font-bold text-red-400">{t('fallback_title')}</h4>
                       <p className="text-xs text-muted mt-1">
                         {result.fallback_reason === 'no_api_key'
-                          ? 'The AI service is not configured.'
-                          : 'The AI service did not return a usable answer.'}{' '}
-                        The tree, site and crew figures below were generated without AI and do not reflect the submitted description, photos or documents. Verify every value before sending this quote.
+                          ? t('fallback_reason_no_api_key')
+                          : t('fallback_reason_no_answer')}{' '}
+                        {t('fallback_description')}
                       </p>
                     </div>
                   </div>
@@ -612,8 +617,8 @@ export default function AIPage() {
                   <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl flex items-start gap-3">
                     <ShieldAlert className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
                     <div>
-                      <h4 className="text-sm font-bold text-red-400">Human Review Required — Quote Locked</h4>
-                      <p className="text-xs text-muted mt-1">AI confidence is {Math.round(confidence * 100)}%, falling below the 80% threshold. A dispatcher must review and approve this quote before scheduling.</p>
+                      <h4 className="text-sm font-bold text-red-400">{t('review_required_title')}</h4>
+                      <p className="text-xs text-muted mt-1">{t('review_required_description', { percent: Math.round(confidence * 100) })}</p>
                     </div>
                   </div>
                 );
@@ -622,8 +627,8 @@ export default function AIPage() {
                   <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-start gap-3">
                     <ShieldAlert className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
                     <div>
-                      <h4 className="text-sm font-bold text-amber-400">Dispatcher Review Recommended</h4>
-                      <p className="text-xs text-muted mt-1">AI confidence is {Math.round(confidence * 100)}%. We recommend validating the hazards and crew requirements manually.</p>
+                      <h4 className="text-sm font-bold text-amber-400">{t('review_recommended_title')}</h4>
+                      <p className="text-xs text-muted mt-1">{t('review_recommended_description', { percent: Math.round(confidence * 100) })}</p>
                     </div>
                   </div>
                 );
@@ -632,8 +637,8 @@ export default function AIPage() {
                   <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-start gap-3">
                     <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
                     <div>
-                      <h4 className="text-sm font-bold text-emerald-400">AI Analysis Verified</h4>
-                      <p className="text-xs text-muted mt-1">AI confidence is {Math.round(confidence * 100)}%, exceeding the 95% threshold. Quick-approval is available.</p>
+                      <h4 className="text-sm font-bold text-emerald-400">{t('verified_title')}</h4>
+                      <p className="text-xs text-muted mt-1">{t('verified_description', { percent: Math.round(confidence * 100) })}</p>
                     </div>
                   </div>
                 );
@@ -691,7 +696,7 @@ export default function AIPage() {
                   <span>{loadingStepText || t('launching_job')}</span>
                 </>
               ) : (
-                (result.ai_confidence !== undefined ? result.ai_confidence : (result.confidence || 0.92)) < 0.80 ? "Submit to Human Review Queue" : t('approve_launch')
+                (result.ai_confidence !== undefined ? result.ai_confidence : (result.confidence || 0.92)) < 0.80 ? t('submit_review_queue') : t('approve_launch')
               )}
             </button>
           </div>

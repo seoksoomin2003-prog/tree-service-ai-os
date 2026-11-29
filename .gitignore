@@ -20,3 +20,4 @@ test_*.py
 !apps/api/tests/test_*.py
 apps/api/scratch/
 apps/api/test_me.py
+*.tsbuildinfo

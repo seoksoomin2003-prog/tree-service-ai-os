@@ -2,10 +2,12 @@
 
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { apiClient } from '@/lib/api';
 import { CheckCircle2, Shield, ShieldAlert, Smartphone } from 'lucide-react';
 
 export default function SecuritySettingsPage() {
+  const t = useTranslations('SettingsSecurity');
   const queryClient = useQueryClient();
   const [setupStep, setSetupStep] = useState<'idle' | 'qr' | 'backup'>('idle');
   const [qrCodeUrl, setQrCodeUrl] = useState('');
@@ -47,18 +49,18 @@ export default function SecuritySettingsPage() {
       queryClient.invalidateQueries({ queryKey: ['profile'] });
       setError('');
     },
-    onError: () => setError('Invalid verification code.')
+    onError: () => setError(t('invalid_verification_code'))
   });
 
   const disableMfa = useMutation({
     mutationFn: async () => apiClient.post('/mfa/disable', { code: verificationCode }),
     onSuccess: () => {
-      setMessage('Two-factor authentication disabled.');
+      setMessage(t('mfa_disabled'));
       setVerificationCode('');
       setSetupStep('idle');
       queryClient.invalidateQueries({ queryKey: ['profile'] });
     },
-    onError: () => setError('Invalid code. Cannot disable MFA.')
+    onError: () => setError(t('invalid_disable_code'))
   });
 
   const isMfaEnabled = Boolean(profile?.mfa_enabled);
@@ -71,24 +73,24 @@ export default function SecuritySettingsPage() {
       <div className="bg-card border border-border rounded-2xl p-6 space-y-6">
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Shield className="w-6 h-6 text-emerald-400" /> Two-Factor Authentication
+            <Shield className="w-6 h-6 text-emerald-400" /> {t('title')}
           </h2>
-          <p className="text-gray-400 text-sm mt-2">Secure your account with a TOTP authenticator app.</p>
+          <p className="text-gray-400 text-sm mt-2">{t('description')}</p>
         </div>
 
         {!isMfaEnabled && setupStep === 'idle' && (
           <button onClick={() => setupMfa.mutate()} disabled={setupMfa.isPending} className="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-black font-extrabold rounded-xl transition-all flex items-center gap-2 disabled:opacity-50">
-            <Smartphone className="w-5 h-5" /> Enable 2FA
+            <Smartphone className="w-5 h-5" /> {t('enable_2fa')}
           </button>
         )}
 
         {isMfaEnabled && (
           <div className="space-y-4 p-6 bg-red-500/5 border border-red-500/10 rounded-xl">
-            <h3 className="font-bold text-white">Disable 2FA</h3>
+            <h3 className="font-bold text-white">{t('disable_2fa')}</h3>
             <div className="flex gap-4">
               <input value={verificationCode} onChange={(event) => setVerificationCode(event.target.value)} placeholder="000000" className="w-32 px-4 py-3 rounded-xl bg-background border border-border text-center font-mono text-white" />
               <button onClick={() => disableMfa.mutate()} disabled={disableMfa.isPending || verificationCode.length < 6} className="px-6 py-3 bg-red-500/10 hover:bg-red-500/20 text-red-400 font-extrabold rounded-xl border border-red-500/20 transition-all disabled:opacity-50">
-                Disable 2FA
+                {t('disable_2fa')}
               </button>
             </div>
           </div>
@@ -97,18 +99,18 @@ export default function SecuritySettingsPage() {
 
       {setupStep === 'qr' && (
         <div className="bg-card border border-border rounded-2xl p-6 border-l-4 border-l-emerald-500 space-y-6">
-          <h2 className="text-xl font-bold text-white">Verify authenticator app</h2>
+          <h2 className="text-xl font-bold text-white">{t('verify_title')}</h2>
           <div className="flex flex-col md:flex-row gap-8">
-            <div className="w-48 h-48 bg-white p-2 rounded-xl">{qrCodeUrl && <img src={qrCodeUrl} alt="QR code" className="w-full h-full" />}</div>
+            <div className="w-48 h-48 bg-white p-2 rounded-xl">{qrCodeUrl && <img src={qrCodeUrl} alt={t('qr_code_alt')} className="w-full h-full" />}</div>
             <div className="space-y-4">
               <div className="p-3 bg-background border border-border rounded-lg">
-                <p className="text-xs text-gray-500 uppercase font-bold mb-1">Manual setup key</p>
+                <p className="text-xs text-gray-500 uppercase font-bold mb-1">{t('manual_setup_key')}</p>
                 <code className="text-emerald-400 font-mono">{secret}</code>
               </div>
               <div className="flex gap-4">
                 <input value={verificationCode} onChange={(event) => setVerificationCode(event.target.value)} placeholder="000000" className="w-32 px-4 py-3 rounded-xl bg-background border border-border text-center font-mono text-white" />
                 <button onClick={() => verifyMfa.mutate()} disabled={verifyMfa.isPending || verificationCode.length < 6} className="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-black font-extrabold rounded-xl transition-all disabled:opacity-50">
-                  Verify & Enable
+                  {t('verify_and_enable')}
                 </button>
               </div>
             </div>
@@ -120,11 +122,11 @@ export default function SecuritySettingsPage() {
         <div className="bg-card border border-border rounded-2xl p-6 border-l-4 border-l-blue-500 space-y-6">
           <div className="flex items-center gap-3">
             <CheckCircle2 className="w-8 h-8 text-emerald-400" />
-            <h2 className="text-xl font-bold text-white">2FA is now enabled</h2>
+            <h2 className="text-xl font-bold text-white">{t('enabled_title')}</h2>
           </div>
           <div className="p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-xl flex gap-3 text-yellow-500">
             <ShieldAlert className="w-6 h-6 flex-shrink-0" />
-            <p className="text-sm">Save these backup codes in a secure place.</p>
+            <p className="text-sm">{t('backup_codes_notice')}</p>
           </div>
           <div className="grid grid-cols-2 gap-4 p-6 bg-background border border-border rounded-xl">
             {backupCodes.map((code) => (

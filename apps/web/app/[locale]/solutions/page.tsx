@@ -23,6 +23,7 @@ export default async function SolutionsPage({
   const {locale} = await params;
   setRequestLocale(locale);
   const t = await getTranslations('SolutionsPage');
+  const tKeyword = await getTranslations('SolutionDetailPage');
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -59,7 +60,7 @@ export default async function SolutionsPage({
                 {t('cardLabel')}
               </p>
               <h2 className="text-xl font-bold text-white capitalize">
-                {keyword.replace(/-/g, ' ')}
+                {tKeyword(`keyword_${keyword.replace(/-/g, '_')}`)}
               </h2>
               <p className="text-sm text-gray-400 mt-3">
                 {t('cardDescription')}

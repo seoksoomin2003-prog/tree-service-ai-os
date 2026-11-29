@@ -125,6 +125,24 @@ REGIONAL_PROFILES = {
         "week_start": "Sunday",
         "paper_size": "A4"
     },
+    "South Korea": {
+        "country": "South Korea",
+        "country_code": "KR",
+        "default_language": "ko",
+        "alternative_languages": [],
+        "locale": "ko-KR",
+        "alternative_locales": [],
+        "default_currency": "KRW",
+        "currency_symbol": "₩",
+        "timezone": "Asia/Seoul",
+        "measurement_system": "Metric",
+        "measurement_units": "metric",
+        "date_format": "YYYY/MM/DD",
+        "time_format": "24h",
+        "number_format": "ko-KR",
+        "week_start": "Sunday",
+        "paper_size": "A4"
+    },
     "China": {
         "country": "China",
         "country_code": "CN",
@@ -274,7 +292,7 @@ REGIONAL_PROFILES = {
 COUNTRY_DEFAULTS = REGIONAL_PROFILES
 
 SUPPORTED_LANGUAGES = {"en", "ko", "ja", "zh", "es", "fr", "de", "ar", "it"}
-SUPPORTED_CURRENCIES = {"USD", "CAD", "AUD", "GBP", "EUR", "JPY", "CNY", "SAR", "AED", "NZD", "SGD", "ZAR"}
+SUPPORTED_CURRENCIES = {"USD", "CAD", "AUD", "GBP", "EUR", "JPY", "KRW", "CNY", "SAR", "AED", "NZD", "SGD", "ZAR"}
 SUPPORTED_TIMEZONES = {
     "America/New_York",
     "America/Chicago",
@@ -287,6 +305,7 @@ SUPPORTED_TIMEZONES = {
     "Europe/Paris",
     "Europe/Rome",
     "Asia/Tokyo",
+    "Asia/Seoul",
     "Asia/Shanghai",
     "Asia/Riyadh",
     "Asia/Dubai",

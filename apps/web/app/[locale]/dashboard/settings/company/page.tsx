@@ -4,9 +4,12 @@ import React, { useEffect, useState } from 'react';
 import { Building2, Globe, MapPin, Phone, UploadCloud } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useTranslations } from 'next-intl';
+
 import { apiClient } from '@/lib/api';
 
 export default function CompanySettingsPage() {
+  const t = useTranslations('SettingsCompany');
   const queryClient = useQueryClient();
   const [message, setMessage] = useState('');
   const [previewLogo, setPreviewLogo] = useState('');
@@ -51,7 +54,7 @@ export default function CompanySettingsPage() {
   const updateCompany = useMutation({
     mutationFn: async () => apiClient.put('/company', formData),
     onSuccess: async () => {
-      setMessage('Company settings updated successfully.');
+      setMessage(t('company_updated'));
       await queryClient.invalidateQueries({ queryKey: ['company'] });
     },
   });
@@ -76,22 +79,22 @@ export default function CompanySettingsPage() {
 
       <div className="rounded-3xl border border-border bg-card p-6">
         <div className="mb-6 space-y-1">
-          <h2 className="text-xl font-bold text-white">Company Settings</h2>
-          <p className="text-sm text-gray-400">Manage the company details that appear across your workspace.</p>
+          <h2 className="text-xl font-bold text-white">{t('title')}</h2>
+          <p className="text-sm text-gray-400">{t('description')}</p>
         </div>
 
         <div className="flex flex-col gap-8 md:flex-row">
           <div className="space-y-4">
             <div className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-3xl border border-border bg-background">
               {previewLogo ? (
-                <img src={previewLogo} alt="Company logo" className="h-full w-full object-contain p-3" />
+                <img src={previewLogo} alt={t('logo_alt')} className="h-full w-full object-contain p-3" />
               ) : (
                 <Building2 className="h-10 w-10 text-gray-500" />
               )}
             </div>
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-border bg-background px-4 py-3 text-sm font-semibold text-white hover:bg-white/5">
               <UploadCloud className="h-4 w-4" />
-              {uploadLogoMutation.isPending ? 'Uploading…' : 'Upload Logo'}
+              {uploadLogoMutation.isPending ? t('uploading') : t('upload_logo')}
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
@@ -107,19 +110,19 @@ export default function CompanySettingsPage() {
           </div>
 
           <div className="flex-1 space-y-5">
-            <Field label="Company Name" icon={<Building2 className="h-4 w-4 text-gray-500" />}>
+            <Field label={t('company_name_label')} icon={<Building2 className="h-4 w-4 text-gray-500" />}>
               <input value={formData.name} onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))} className="w-full bg-transparent px-3 py-4 text-sm outline-none text-white" />
             </Field>
 
-            <Field label="Business Address" icon={<MapPin className="h-4 w-4 text-gray-500" />}>
+            <Field label={t('business_address_label')} icon={<MapPin className="h-4 w-4 text-gray-500" />}>
               <input value={formData.address} onChange={(e) => setFormData((prev) => ({ ...prev, address: e.target.value }))} className="w-full bg-transparent px-3 py-4 text-sm outline-none text-white" />
             </Field>
 
             <div className="grid gap-5 md:grid-cols-2">
-              <Field label="Phone Number" icon={<Phone className="h-4 w-4 text-gray-500" />}>
+              <Field label={t('phone_number_label')} icon={<Phone className="h-4 w-4 text-gray-500" />}>
                 <input value={formData.phone} onChange={(e) => setFormData((prev) => ({ ...prev, phone: e.target.value }))} className="w-full bg-transparent px-3 py-4 text-sm outline-none text-white" />
               </Field>
-              <Field label="Website" icon={<Globe className="h-4 w-4 text-gray-500" />}>
+              <Field label={t('website_label')} icon={<Globe className="h-4 w-4 text-gray-500" />}>
                 <input value={formData.website} onChange={(e) => setFormData((prev) => ({ ...prev, website: e.target.value }))} className="w-full bg-transparent px-3 py-4 text-sm outline-none text-white" placeholder="https://example.com" />
               </Field>
             </div>
@@ -133,7 +136,7 @@ export default function CompanySettingsPage() {
           disabled={updateCompany.isPending}
           className="rounded-2xl bg-emerald-500 px-6 py-3 text-sm font-extrabold text-black transition-all hover:bg-emerald-400 disabled:opacity-60"
         >
-          {updateCompany.isPending ? 'Saving…' : 'Save Company Settings'}
+          {updateCompany.isPending ? t('saving') : t('save_company_settings')}
         </button>
       </div>
     </div>

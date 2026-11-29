@@ -18,6 +18,17 @@ PLAN_LIMITS = {
 }
 
 
+# Currencies Stripe bills in whole units (no minor unit). Every other currency,
+# including CNY, SAR and AED, is sent in its smallest unit (x100).
+STRIPE_ZERO_DECIMAL_CURRENCIES = {"JPY", "KRW"}
+
+
+def to_stripe_amount(amount: float, currency: str) -> int:
+    if currency.upper() in STRIPE_ZERO_DECIMAL_CURRENCIES:
+        return int(round(amount))
+    return int(round(amount * 100))
+
+
 class BillingService:
     def __init__(self, db: Session):
         self.db = db
@@ -52,7 +63,7 @@ class BillingService:
             "product_data": {
                 "name": f"ArborAI {plan_id.title()} Subscription"
             },
-            "unit_amount": int(converted_amount if currency in ["JPY", "CNY", "SAR", "AED"] else converted_amount * 100),
+            "unit_amount": to_stripe_amount(converted_amount, currency),
             "recurring": {"interval": "month"}
         }
             

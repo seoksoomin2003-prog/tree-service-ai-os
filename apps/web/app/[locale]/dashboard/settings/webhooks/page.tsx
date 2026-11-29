@@ -2,10 +2,12 @@
 
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { apiClient } from '@/lib/api';
 import { Plus, Trash2, Webhook } from 'lucide-react';
 
 export default function WebhooksPage() {
+  const t = useTranslations('SettingsWebhooks');
   const queryClient = useQueryClient();
   const [url, setUrl] = useState('');
   const [events, setEvents] = useState<string[]>([]);
@@ -49,13 +51,13 @@ export default function WebhooksPage() {
     <div className="space-y-8 max-w-5xl pb-16">
       <div className="bg-card border border-border p-6 rounded-2xl">
         <h2 className="text-xl font-bold text-white flex items-center gap-2">
-          <Webhook className="w-5 h-5 text-indigo-400" /> Webhooks
+          <Webhook className="w-5 h-5 text-indigo-400" /> {t('title')}
         </h2>
-        <p className="text-sm text-gray-400 mt-2">Configure outbound tenant event notifications.</p>
+        <p className="text-sm text-gray-400 mt-2">{t('description')}</p>
       </div>
 
       <div className="bg-card border border-border p-6 rounded-2xl space-y-4">
-        <h3 className="font-bold text-white">Create endpoint</h3>
+        <h3 className="font-bold text-white">{t('create_title')}</h3>
         <input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://example.com/webhooks/arborai" className="w-full px-4 py-3 rounded-xl bg-background border border-border text-sm text-white" />
         <div className="grid sm:grid-cols-2 gap-3">
           {availableEvents.map((eventName) => (
@@ -66,15 +68,15 @@ export default function WebhooksPage() {
           ))}
         </div>
         <button onClick={() => createWebhook.mutate()} disabled={createWebhook.isPending || !url || events.length === 0} className="px-6 py-3 bg-indigo-500 hover:bg-indigo-600 text-white font-extrabold rounded-xl transition-all flex items-center gap-2 disabled:opacity-50">
-          <Plus className="w-4 h-4" /> Add webhook
+          <Plus className="w-4 h-4" /> {t('add_webhook')}
         </button>
       </div>
 
       <div className="bg-card border border-border rounded-2xl overflow-hidden">
         {isLoading ? (
-          <div className="p-8 text-center text-gray-500">Loading webhooks...</div>
+          <div className="p-8 text-center text-gray-500">{t('loading')}</div>
         ) : webhooks.length === 0 ? (
-          <div className="p-8 text-center text-gray-500">No webhooks configured.</div>
+          <div className="p-8 text-center text-gray-500">{t('empty')}</div>
         ) : (
           <div className="divide-y divide-border">
             {webhooks.map((hook: any) => (
@@ -88,7 +90,7 @@ export default function WebhooksPage() {
                   </div>
                 </div>
                 <button onClick={() => deleteWebhook.mutate(hook.id)} className="px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded-xl border border-red-500/20 transition-all flex items-center gap-2">
-                  <Trash2 className="w-4 h-4" /> Delete
+                  <Trash2 className="w-4 h-4" /> {t('delete')}
                 </button>
               </div>
             ))}

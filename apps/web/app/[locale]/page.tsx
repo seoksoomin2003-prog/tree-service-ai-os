@@ -84,7 +84,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             {t('hero.cta')} <ArrowRight className="w-5 h-5" />
           </Link>
           <Link href="/auth/login" className="premium-btn-secondary px-8 py-4 text-base">
-            Request Demo
+            {t('hero_cta_demo')}
           </Link>
         </div>
 
@@ -94,24 +94,24 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 mb-4 border border-emerald-500/20">
               <Zap className="w-5 h-5" />
             </div>
-            <h4 className="text-lg font-bold text-white mb-2">Automated Dispatch</h4>
-            <p className="text-sm text-muted">Intelligent crew assignment, real-time routing optimization, and drag-and-drop calendars built for scale.</p>
+            <h4 className="text-lg font-bold text-white mb-2">{t('feature_dispatch_title')}</h4>
+            <p className="text-sm text-muted">{t('feature_dispatch_description')}</p>
           </div>
 
           <div className="p-6 rounded-2xl glass-panel glass-panel-hover">
             <div className="w-10 h-10 rounded-lg bg-teal-500/10 flex items-center justify-center text-teal-400 mb-4 border border-teal-500/20">
               <BarChart3 className="w-5 h-5" />
             </div>
-            <h4 className="text-lg font-bold text-white mb-2">AI Visual Estimates</h4>
-            <p className="text-sm text-muted">Leverage advanced vision models to inspect trees, detect potential safety hazards, and calculate job complexity instantly.</p>
+            <h4 className="text-lg font-bold text-white mb-2">{t('feature_estimates_title')}</h4>
+            <p className="text-sm text-muted">{t('feature_estimates_description')}</p>
           </div>
 
           <div className="p-6 rounded-2xl glass-panel glass-panel-hover">
             <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 mb-4 border border-emerald-500/20">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <h4 className="text-lg font-bold text-white mb-2">Multi-Tenant Isolation</h4>
-            <p className="text-sm text-muted">Secure enterprise architecture isolating resource scopes, audit logging, role permissions, and billing cycles.</p>
+            <h4 className="text-lg font-bold text-white mb-2">{t('feature_isolation_title')}</h4>
+            <p className="text-sm text-muted">{t('feature_isolation_description')}</p>
           </div>
         </section>
 
@@ -208,7 +208,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           </div>
         </div>
         <div className="max-w-6xl mx-auto mt-16 pt-8 border-t border-white/[0.06] text-center text-xs text-muted">
-          © {new Date().getFullYear()} ArborAI Inc. All rights reserved. Built for 10k+ enterprise tenants.
+          {t('footer_copyright', { year: String(new Date().getFullYear()) })}
         </div>
       </footer>
     </div>
